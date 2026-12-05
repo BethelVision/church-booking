@@ -628,7 +628,7 @@
         </div>
       </div>
 
-      <!-- 예약 승인·일괄등록 (4개 항목 구성) -->
+      <!-- 예약 승인·일괄등록 (가 / 나 / 다 / 라 4개 메뉴 분리 구성) -->
       <div class="card hidden" id="tab-manage">
         <!-- 가) 예약 승인 요청 -->
         <div class="between" style="margin-bottom:10px;">
@@ -946,7 +946,6 @@
   <script>
     // =========================================================
     // 1. 설정 값 (SUPABASE_URL, SUPABASE_ANON_KEY 입력)
-    //    OneSignal 비밀 키는 Supabase Secrets + Edge Function(send-push-alert)에서 처리
     // =========================================================
     const SUPABASE_URL = "https://klddvtnzzfwdjqhqevzt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_U_ryfAuk5gU4Fh_fIw7f6A_L3RyUyzR";
@@ -1015,7 +1014,7 @@
     let oneSignalInitialized = false;
 
     // =========================================================
-    // 2. OneSignal 모바일 웹푸시 초기화 및 Edge Function 호출
+    // 2. OneSignal 웹푸시 초기화 및 Edge Function 호출
     // =========================================================
     async function initOneSignalPush() {
       if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("여기에_")) return;
@@ -1616,7 +1615,7 @@
     }
 
     // =========================================================
-    // 4. 시간 선택기 & 시작시간 +1H 규칙
+    // 4. 시간 선택기 & 시작시간 +1H 연동
     // =========================================================
     function initSplitTimeSelectors() {
       const prefixes = [
@@ -2329,7 +2328,7 @@
     }
 
     // =========================================================
-    // 7. 중복 체크 및 예약 신청
+    // 7. 중복 체크 및 예약 신청/입력
     // =========================================================
     function hasTimeOverlap(s1, e1, s2, e2) { return s1 < e2 && e1 > s2; }
     function normalizeHhmmss(t) {
@@ -3099,7 +3098,7 @@
         type: "BATCH",
         targetSummary: `${startDate} ~ ${endDate} (${rows.length}회) · ${placeLabel}`,
         partySummary: `${dept} / 담당: ${managerName}`,
-        detail: `일괄등록 생성 (${formatTimeRange(startTime, end_time)}, 목적: ${purpose})`,
+        detail: `일괄등록 생성 (${formatTimeRange(startTime, endTime)}, 목적: ${purpose})`,
         processorName: getCurrentActorName()
       });
 
