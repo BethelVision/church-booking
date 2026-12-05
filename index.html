@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>벧엘비전교회 장소 예약 시스템</title>
+  <title>벧엘비전교회 장소 예약 시스템</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -621,7 +621,7 @@
           </div>
           <div class="row">
             <div class="view-toggle">
-              <button type="button" id="btnViewTimetable" class="active" onclick="setStatusViewMode('timetable')">시간표 보기</button>
+              <button type="button" id="btnViewTimetable" onclick="setStatusViewMode('timetable')">시간표 보기</button>
               <button type="button" id="btnViewCards" onclick="setStatusViewMode('cards')">카드 보기</button>
             </div>
             <input type="date" id="statusDate" onchange="onStatusDateChange()" style="width:auto;" />
@@ -1028,7 +1028,12 @@
     let placesCache = [];
     let reservationsCache = [];
     let usersCache = [];
-    let statusViewMode = "timetable";
+
+    function isMobileViewport() {
+      return Boolean(window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+    }
+
+    let statusViewMode = isMobileViewport() ? "cards" : "timetable";
     let clockMode = 24;
     let batchCollapsed = { manage: false };
     let pendingDecisionChoice = new Map();
@@ -1783,6 +1788,10 @@
       renderPlacesStatus();
     }
 
+    function applyDefaultViewModeForDevice() {
+      setStatusViewMode(isMobileViewport() ? "cards" : "timetable");
+    }
+
     function showBlockDetail(encoded) {
       const info = JSON.parse(decodeURIComponent(encoded));
       alert(
@@ -1988,6 +1997,7 @@
       updateWeekdayBadge("statusWeekdayBadge", document.getElementById("statusDate").value);
       updateWeekdayBadge("resWeekdayBadge", document.getElementById("resDate").value);
       activeTabName = "status";
+      applyDefaultViewModeForDevice();
       await switchTab("status");
       await loadAllData();
     }
@@ -3257,6 +3267,7 @@
     bindKeyboardShortcuts();
     initSavedIdUI();
     initSplitTimeSelectors();
+    applyDefaultViewModeForDevice();
     refreshSessionState();
   </script>
 </body>
