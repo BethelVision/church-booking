@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -160,6 +161,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: middle; }
     th { background: #f9fafb; font-weight: 600; color: #344054; }
+    tr.staged-delete { opacity: 0.55; background: #fef2f2; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .b-pending { background: #fef0c7; color: #93370d; }
@@ -272,72 +274,24 @@
     .popup-toast-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
     .popup-toast-body { font-size: 13px; color: #344054; white-space: pre-line; }
 
-    /* 모바일 환경 최적화 (768px 이하) */
     @media (max-width: 768px) {
-      .container {
-        margin: 10px auto;
-        padding: 0 10px 36px;
-      }
-      .card {
-        padding: 14px;
-        border-radius: 10px;
-        margin-bottom: 12px;
-      }
+      .container { margin: 10px auto; padding: 0 10px 36px; }
+      .card { padding: 14px; border-radius: 10px; margin-bottom: 12px; }
       h1 { font-size: 18px; }
       h2 { font-size: 16px; }
-      #authBar {
-        width: 100%;
-        justify-content: space-between;
-      }
-      #userInfoText {
-        font-size: 12px;
-      }
-      .tabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-      }
-      .tab-btn {
-        justify-content: center;
-        text-align: center;
-        padding: 8px 8px;
-        font-size: 12px;
-      }
-      .view-toggle {
-        width: 100%;
-      }
-      .view-toggle button {
-        flex: 1;
-        font-size: 12px;
-        padding: 7px 8px;
-      }
-      .timetable-grid {
-        min-width: 560px;
-      }
-      .tt-time-slot {
-        height: 46px;
-        font-size: 10px;
-      }
-      .tt-day-col {
-        background-image: repeating-linear-gradient(to bottom, transparent, transparent 45px, #f2f4f7 45px, #f2f4f7 46px);
-      }
-      .popup-toast {
-        top: 10px;
-        left: 10px;
-        right: 10px;
-        max-width: none;
-      }
-      .modal-backdrop {
-        padding: 10px;
-        align-items: flex-end;
-      }
-      .modal-card {
-        padding: 16px;
-        max-height: 86vh;
-        border-radius: 14px;
-      }
+      #authBar { width: 100%; justify-content: space-between; }
+      #userInfoText { font-size: 12px; }
+      .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .tab-btn { justify-content: center; text-align: center; padding: 8px 8px; font-size: 12px; }
+      .view-toggle { width: 100%; }
+      .view-toggle button { flex: 1; font-size: 12px; padding: 7px 8px; }
+      .timetable-grid { min-width: 560px; }
+      .tt-time-slot { height: 46px; font-size: 10px; }
+      .tt-day-col { background-image: repeating-linear-gradient(to bottom, transparent, transparent 45px, #f2f4f7 45px, #f2f4f7 46px); }
+      .popup-toast { top: 10px; left: 10px; right: 10px; max-width: none; }
+      .modal-backdrop { padding: 10px; align-items: flex-end; }
+      .modal-card { padding: 16px; max-height: 86vh; border-radius: 14px; }
 
-      /* 모바일에서 표를 카드형 행으로 변환 */
       table.mobile-stack-table,
       table.mobile-stack-table thead,
       table.mobile-stack-table tbody,
@@ -347,9 +301,7 @@
         display: block;
         width: 100%;
       }
-      table.mobile-stack-table thead {
-        display: none;
-      }
+      table.mobile-stack-table thead { display: none; }
       table.mobile-stack-table tr {
         border: 1px solid var(--line);
         border-radius: 10px;
@@ -368,10 +320,7 @@
         text-align: right;
         word-break: keep-all;
       }
-      table.mobile-stack-table td:last-child {
-        border-bottom: none;
-        padding-bottom: 2px;
-      }
+      table.mobile-stack-table td:last-child { border-bottom: none; padding-bottom: 2px; }
       table.mobile-stack-table td::before {
         content: attr(data-label);
         font-weight: 700;
@@ -385,12 +334,8 @@
         align-items: stretch;
         text-align: left;
       }
-      table.mobile-stack-table td.td-full::before {
-        margin-bottom: 4px;
-      }
-      table.mobile-stack-table td .row {
-        justify-content: flex-end;
-      }
+      table.mobile-stack-table td.td-full::before { margin-bottom: 4px; }
+      table.mobile-stack-table td .row { justify-content: flex-end; }
     }
   </style>
 </head>
@@ -438,6 +383,60 @@
       <button type="button" class="success" onclick="saveMyPassword()">비밀번호 변경 완료</button>
       <div class="row" style="justify-content:flex-end; margin-top:14px;">
         <button type="button" class="secondary" onclick="closeMyInfoModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 승인 내역 단건 수정 모달 -->
+  <div class="modal-backdrop hidden" id="approvedEditModal">
+    <div class="modal-card">
+      <h2>승인 예약 내역 수정</h2>
+      <input type="hidden" id="editApprovedId" />
+      <div class="grid-2">
+        <div class="field">
+          <label>장소 *</label>
+          <select id="editApprovedPlace"></select>
+        </div>
+        <div class="field">
+          <label>사용 날짜 *</label>
+          <input type="date" id="editApprovedDate" />
+        </div>
+        <div class="field">
+          <label>시작 시간 *</label>
+          <div class="hm-row">
+            <select id="editApprovedStartHour" onchange="onSplitTimeChange('editApprovedStart')"></select>
+            <select id="editApprovedStartMin" onchange="onSplitTimeChange('editApprovedStart')"></select>
+          </div>
+          <input type="hidden" id="editApprovedStartTime" />
+        </div>
+        <div class="field">
+          <label>종료 시간 *</label>
+          <div class="hm-row">
+            <select id="editApprovedEndHour" onchange="onSplitTimeChange('editApprovedEnd')"></select>
+            <select id="editApprovedEndMin" onchange="onSplitTimeChange('editApprovedEnd')"></select>
+          </div>
+          <input type="hidden" id="editApprovedEndTime" />
+        </div>
+        <div class="field">
+          <label>소속 부서 *</label>
+          <input type="text" id="editApprovedDept" />
+        </div>
+        <div class="field">
+          <label>담당자 실명 *</label>
+          <input type="text" id="editApprovedManager" />
+        </div>
+      </div>
+      <div class="field">
+        <label>사용 목적 *</label>
+        <input type="text" id="editApprovedPurpose" />
+      </div>
+      <div class="field">
+        <label>메모</label>
+        <input type="text" id="editApprovedComment" placeholder="메모 입력 (선택)" />
+      </div>
+      <div class="row" style="justify-content:flex-end; margin-top:8px;">
+        <button type="button" class="secondary" onclick="closeApprovedEditModal()">취소</button>
+        <button type="button" onclick="saveApprovedSingleEdit()">저장</button>
       </div>
     </div>
   </div>
@@ -673,7 +672,7 @@
               <select id="resEndHour" onchange="onSplitTimeChange('resEnd')"></select>
               <select id="resEndMin" onchange="onSplitTimeChange('resEnd')"></select>
             </div>
-            <input type="hidden" id="resEndTime" value="11:00" />
+            <input type="hidden" id="resEndTime" value="10:00" />
           </div>
           <div class="field">
             <label>소속 부서 *</label>
@@ -720,20 +719,26 @@
         </div>
       </div>
 
-      <!-- 예약 승인·일괄등록 -->
+      <!-- 예약 승인·일괄등록 (4개 항목 구성) -->
       <div class="card hidden" id="tab-manage">
-        <div class="between" style="margin-bottom:12px;">
+        <!-- 가) 예약 승인 요청 -->
+        <div class="between" style="margin-bottom:10px;">
           <div>
-            <h2 style="margin-bottom:2px;">예약 승인 및 조정</h2>
-            <div class="muted" id="selectedDecisionSummary">여러 항목에서 '승인' 또는 '거부'를 선택한 뒤 상단의 [적용] 버튼으로 최종 결정하세요. (선택 0건)</div>
+            <h2 style="margin-bottom:2px;">가) 예약 승인 요청</h2>
+            <div class="muted" id="selectedDecisionSummary">승인대기·거부 항목만 표시됩니다. 선택 후 [적용]을 눌러야 최종 반영됩니다. (선택 0건 · 삭제대기 0건)</div>
           </div>
           <div class="row">
             <button type="button" onclick="applySelectedDecisions()">적용</button>
             <button type="button" class="secondary small" onclick="clearSelectedDecisions()">선택 초기화</button>
-            <button type="button" class="secondary small" onclick="deleteAllManageReservations()">내역 전체 삭제</button>
+            <button type="button" class="danger small" onclick="stageDeleteAllRequestReservations()">내역 전체 삭제</button>
           </div>
         </div>
-        <div class="table-wrap" style="margin-bottom:16px;">
+        <div class="row" style="margin-bottom:12px;">
+          <label for="reqSearchDate" style="margin:0;">날짜별 검색:</label>
+          <input type="date" id="reqSearchDate" onchange="renderManageReservations()" style="width:auto;" />
+          <button type="button" class="secondary small" onclick="clearRequestDateFilter()">전체 날짜</button>
+        </div>
+        <div class="table-wrap" style="margin-bottom:24px;">
           <table class="mobile-stack-table">
             <thead>
               <tr>
@@ -752,10 +757,52 @@
           </table>
         </div>
 
+        <hr style="border:none; border-top:1px solid var(--line); margin:20px 0;" />
+
+        <!-- 나) 예약 승인 내역 -->
+        <div class="between" style="margin-bottom:10px;">
+          <div>
+            <h2 style="margin-bottom:2px;">나) 예약 승인 내역</h2>
+            <div class="muted" id="approvedSelectedInfo">승인 상태 항목만 표시됩니다. 원하는 항목을 선택해 수정하거나 삭제할 수 있습니다. (선택 0건)</div>
+          </div>
+          <div class="row">
+            <button type="button" class="secondary small" onclick="toggleSelectAllApproved(true)">전체 선택</button>
+            <button type="button" class="secondary small" onclick="toggleSelectAllApproved(false)">선택 해제</button>
+            <button type="button" class="small" onclick="openSelectedApprovedEdit()">선택 수정</button>
+            <button type="button" class="danger small" onclick="deleteSelectedApprovedReservations()">선택 삭제</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <label for="approvedSearchDate" style="margin:0;">날짜별 검색:</label>
+          <input type="date" id="approvedSearchDate" onchange="renderApprovedReservations()" style="width:auto;" />
+          <button type="button" class="secondary small" onclick="clearApprovedDateFilter()">전체 날짜</button>
+        </div>
+        <div class="table-wrap" style="margin-bottom:24px;">
+          <table class="mobile-stack-table">
+            <thead>
+              <tr>
+                <th style="width:44px;">선택</th>
+                <th>날짜</th>
+                <th>시간</th>
+                <th>장소</th>
+                <th>소속부서/담당자</th>
+                <th>목적</th>
+                <th>상태</th>
+                <th>메모</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="approvedReservationsBody"></tbody>
+          </table>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--line); margin:20px 0;" />
+
+        <!-- 다) 일괄등록 내역 모음 -->
         <div class="sub-box" style="margin-bottom:24px;">
           <div class="between" style="margin-bottom:10px;">
             <div class="row">
-              <h3>일괄등록 내역 모음 (건별 수정·삭제)</h3>
+              <h2>다) 일괄등록 내역 모음</h2>
               <span class="badge b-batch" id="manageBatchCountBadge">0건</span>
             </div>
             <button type="button" class="secondary small" id="btnToggleManageBatch" onclick="toggleBatchSection('manage')">접기</button>
@@ -780,7 +827,8 @@
 
         <hr style="border:none; border-top:1px solid var(--line); margin:20px 0;" />
 
-        <h2>일괄 일정 등록 (반복 등록)</h2>
+        <!-- 라) 일괄 일정 등록 -->
+        <h2>라) 일괄 일정 등록</h2>
         <p class="muted" style="margin-bottom:12px;">정기 모임이나 행사 일정을 여러 날짜에 한 번에 등록합니다.</p>
         <div class="grid-2">
           <div class="field">
@@ -816,7 +864,7 @@
               <select id="batchEndHour" onchange="onSplitTimeChange('batchEnd')"></select>
               <select id="batchEndMin" onchange="onSplitTimeChange('batchEnd')"></select>
             </div>
-            <input type="hidden" id="batchEndTime" value="12:00" />
+            <input type="hidden" id="batchEndTime" value="11:00" />
           </div>
           <div class="field">
             <label>소속 부서 *</label>
@@ -987,8 +1035,15 @@
   </div>
 
   <script>
+    // =========================================================
+    // 1. 설정 값 (SUPABASE_URL, SUPABASE_ANON_KEY, REST API KEY 입력)
+    // =========================================================
     const SUPABASE_URL = "https://klddvtnzzfwdjqhqevzt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_U_ryfAuk5gU4Fh_fIw7f6A_L3RyUyzR";
+    const ONESIGNAL_APP_ID = "eca05b39-f4fb-4b85-98fc-a199d5811922";
+    const ONESIGNAL_SAFARI_WEB_ID = "web.onesignal.auto.5130fec1-dc87-4e71-b719-29a6a70279c4";
+    const ONESIGNAL_REST_API_KEY = "";
+
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const DEFAULT_RESET_PASSWORD = "123456";
@@ -1036,15 +1091,110 @@
     let statusViewMode = isMobileViewport() ? "cards" : "timetable";
     let clockMode = 24;
     let batchCollapsed = { manage: false };
+
+    // 가) 예약 승인 요청 상태 (다른 탭 이동 시에도 유지, '적용' 시 최종 반영)
     let pendingDecisionChoice = new Map();
+    let stagedRequestDeleteIds = new Set();
+
+    // 나) 예약 승인 내역 선택 상태
+    let selectedApprovedIds = new Set();
+
+    // 예약 입력 종료시간 수동 편집 여부 (페이지/탭 재진입 시 초기화)
+    let isResEndManuallyEdited = false;
+
     let draggedPlaceIndex = null;
     let popupTimer = null;
-    let saveIdCheckedBeforeClick = false;
     let placesHasUnsavedChanges = false;
     let pendingLeaveResolver = null;
     let pendingDeletedPlaceIds = new Set();
     let pendingAddedPlaces = [];
+    let oneSignalInitialized = false;
 
+    // =========================================================
+    // 2. OneSignal 모바일 웹푸시 초기화 및 발송
+    // =========================================================
+    async function initOneSignalPush() {
+      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("여기에_")) return;
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          if (!oneSignalInitialized) {
+            await OneSignal.init({
+              appId: ONESIGNAL_APP_ID,
+              safari_web_id: ONESIGNAL_SAFARI_WEB_ID || undefined,
+              serviceWorkerParam: { scope: "/church-booking/" },
+              serviceWorkerPath: "OneSignalSDKWorker.js",
+              notifyButton: { enable: false }
+            });
+            oneSignalInitialized = true;
+          }
+          if (OneSignal.Notifications && OneSignal.Notifications.permission === "default") {
+            await OneSignal.Notifications.requestPermission();
+          }
+          if (currentSession && currentSession.user && currentSession.user.id && OneSignal.login) {
+            await OneSignal.login(String(currentSession.user.id));
+          }
+        } catch (err) {
+          console.warn("OneSignal 초기화 안내:", err);
+        }
+      });
+    }
+
+    async function syncOneSignalUserLogin() {
+      if (!currentSession || !currentSession.user || !currentSession.user.id) return;
+      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("여기에_")) return;
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          if (OneSignal.login) {
+            await OneSignal.login(String(currentSession.user.id));
+          }
+        } catch (err) {
+          console.warn("OneSignal 로그인 연동 안내:", err);
+        }
+      });
+    }
+
+    async function sendWebPushAlert({ targetUserIds = [], targetRoles = [], title = "", body = "" }) {
+      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("여기에_")) return;
+      if (!ONESIGNAL_REST_API_KEY || ONESIGNAL_REST_API_KEY.startsWith("여기에_")) return;
+
+      let externalIds = Array.from(new Set((targetUserIds || []).map(String).filter(Boolean)));
+      if (Array.isArray(targetRoles) && targetRoles.length > 0) {
+        const roleMatchedIds = usersCache
+          .filter(u => u.status === "approved" && targetRoles.includes(u.role))
+          .map(u => String(u.id));
+        externalIds = Array.from(new Set([...externalIds, ...roleMatchedIds]));
+      }
+
+      if (externalIds.length === 0) return;
+
+      try {
+        await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Key ${ONESIGNAL_REST_API_KEY}`
+          },
+          body: JSON.stringify({
+            app_id: ONESIGNAL_APP_ID,
+            target_channel: "push",
+            include_aliases: {
+              external_id: externalIds
+            },
+            headings: { ko: title, en: title },
+            contents: { ko: body, en: body },
+            url: `${window.location.origin}/church-booking/`
+          })
+        });
+      } catch (err) {
+        console.warn("푸시 알림 발송 오류:", err);
+      }
+    }
+
+    // =========================================================
+    // 3. 공통 유틸 및 권한 확인
+    // =========================================================
     function isManagerOrAdminRole() {
       return Boolean(currentProfile && (currentProfile.role === "manager" || currentProfile.role === "admin"));
     }
@@ -1123,7 +1273,6 @@
       const radio = document.getElementById("saveIdRadio");
       if (!radio) return;
       radio.checked = Boolean(isChecked);
-      saveIdCheckedBeforeClick = Boolean(isChecked);
     }
 
     function initSavedIdUI() {
@@ -1136,11 +1285,6 @@
       } else {
         syncSaveIdRadioUI(false);
       }
-    }
-
-    function markSaveIdBeforeClick() {
-      const radio = document.getElementById("saveIdRadio");
-      saveIdCheckedBeforeClick = Boolean(radio && radio.checked);
     }
 
     function handleSaveIdRadioClick(e) {
@@ -1185,11 +1329,8 @@
       const currentList = Array.isArray(all[userScope]) ? all[userScope].map(Number) : [];
       const set = new Set(currentList);
 
-      if (set.has(idNum)) {
-        set.delete(idNum);
-      } else {
-        set.add(idNum);
-      }
+      if (set.has(idNum)) set.delete(idNum);
+      else set.add(idNum);
       all[userScope] = Array.from(set);
       saveJsonStorage(STORAGE_KEYS.favoritePlaces, all);
       renderPlacesStatus();
@@ -1580,15 +1721,26 @@
       return `${formatTimeStr(startStr)} ~ ${formatTimeStr(endStr)}`;
     }
 
+    // =========================================================
+    // 4. 시간 선택기 & 시작시간 +1H 규칙
+    // =========================================================
     function initSplitTimeSelectors() {
-      const prefixes = ["resStart", "resEnd", "batchStart", "batchEnd", "editBatchStart", "editBatchEnd"];
+      const prefixes = [
+        "resStart", "resEnd",
+        "batchStart", "batchEnd",
+        "editBatchStart", "editBatchEnd",
+        "editApprovedStart", "editApprovedEnd"
+      ];
       prefixes.forEach(prefix => {
         const hourEl = document.getElementById(prefix + "Hour");
         const minEl = document.getElementById(prefix + "Min");
         const hiddenEl = document.getElementById(prefix + "Time");
         if (!hourEl || !minEl || !hiddenEl) return;
 
-        const currentVal = hiddenEl.value || (prefix.includes("Start") ? (prefix.includes("batch") ? "10:00" : "09:00") : (prefix.includes("batch") ? "12:00" : "11:00"));
+        const defaultVal = prefix.includes("Start")
+          ? (prefix.includes("batch") ? "10:00" : "09:00")
+          : (prefix.includes("batch") ? "11:00" : "10:00");
+        const currentVal = hiddenEl.value || defaultVal;
         const [curH, curM] = currentVal.split(":");
 
         hourEl.innerHTML = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => {
@@ -1644,8 +1796,45 @@
       if (hiddenEl) hiddenEl.value = `${hourEl?.value || "09"}:${minEl?.value || "00"}`;
     }
 
+    function computePlusOneHourHhmm(startHhmm) {
+      const [hStr, mStr] = (startHhmm || "09:00").split(":");
+      const hNum = Number(hStr);
+      const mNum = Number(mStr);
+      const totalMin = Math.min(END_HOUR * 60, hNum * 60 + mNum + 60);
+      const nextH = Math.floor(totalMin / 60);
+      const nextM = nextH === END_HOUR ? 0 : totalMin % 60;
+      const mOption = MINUTE_OPTIONS.includes(String(nextM).padStart(2, "0"))
+        ? String(nextM).padStart(2, "0")
+        : "00";
+      return `${String(nextH).padStart(2, "0")}:${mOption}`;
+    }
+
+    function resetReserveTimeState() {
+      isResEndManuallyEdited = false;
+      setSplitTimeValue("resStart", "09:00");
+      setSplitTimeValue("resEnd", computePlusOneHourHhmm("09:00"));
+    }
+
     function onSplitTimeChange(prefix) {
       syncSplitTimeToHidden(prefix);
+
+      if (prefix === "resStart") {
+        // 종료시간을 직접 바꾼 적이 없을 때만 시작시간 + 1시간으로 자동 변경
+        if (!isResEndManuallyEdited) {
+          const startVal = document.getElementById("resStartTime").value;
+          setSplitTimeValue("resEnd", computePlusOneHourHhmm(startVal));
+        }
+        checkOverlap();
+        return;
+      }
+
+      if (prefix === "resEnd") {
+        // 사용자가 종료시간을 직접 고른 경우 수동 유지 모드로 전환
+        isResEndManuallyEdited = true;
+        checkOverlap();
+        return;
+      }
+
       if (prefix.startsWith("res")) checkOverlap();
     }
 
@@ -1659,6 +1848,7 @@
         renderMyReservations();
         if (isManagerOrAdminRole()) {
           renderManageReservations();
+          renderApprovedReservations();
           renderManageBatchGroups();
           renderAuditLogs();
         }
@@ -1666,6 +1856,9 @@
       }
     }
 
+    // =========================================================
+    // 5. 색상 팔레트 & 현황 렌더링
+    // =========================================================
     function getSavedPlacePalettesMap() { return loadJsonStorage(STORAGE_KEYS.placePalettes, {}); }
     function savePlacePalettesMap(map) { saveJsonStorage(STORAGE_KEYS.placePalettes, map); }
 
@@ -1804,6 +1997,9 @@
       );
     }
 
+    // =========================================================
+    // 6. 인증 & 프로필 & 푸시 연동
+    // =========================================================
     async function signInEmail() {
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPassword").value;
@@ -1874,8 +2070,11 @@
       currentProfile = null;
       activeTabName = "status";
       pendingDecisionChoice.clear();
+      stagedRequestDeleteIds.clear();
+      selectedApprovedIds.clear();
       clearPlacesDirty();
       closeMyInfoModal();
+      closeApprovedEditModal();
       toggleFindPasswordBox(false);
       await refreshSessionState();
       initSavedIdUI();
@@ -1904,6 +2103,13 @@
         partySummary: `연락처: ${phone}`,
         detail: "신규 프로필 등록 및 승인 요청 접수",
         processorName: name
+      });
+
+      // 관리자/매니저에게 회원가입 승인요청 푸시 알림 발송
+      await sendWebPushAlert({
+        targetRoles: ["admin", "manager"],
+        title: "회원 가입승인 요청",
+        body: `${name} (${phone}) 님의 가입승인 요청이 접수되었습니다.`
       });
 
       await refreshSessionState();
@@ -1950,6 +2156,8 @@
       const { data: profile } = await db.from("users").select("*").eq("id", session.user.id).maybeSingle();
       currentProfile = profile;
 
+      await syncOneSignalUserLogin();
+
       if (!profile) {
         document.getElementById("userInfoText").textContent = session.user.email;
         document.getElementById("profileCard").classList.remove("hidden");
@@ -1994,6 +2202,7 @@
         document.getElementById("logEndDate").value = "";
       }
       initSplitTimeSelectors();
+      resetReserveTimeState();
       updateWeekdayBadge("statusWeekdayBadge", document.getElementById("statusDate").value);
       updateWeekdayBadge("resWeekdayBadge", document.getElementById("resDate").value);
       activeTabName = "status";
@@ -2017,6 +2226,7 @@
       if (tabName === "my") markCurrentUserDecisionsAsSeen();
       if (tabName === "reserve") {
         document.getElementById("resApplicantName").value = currentProfile?.name || "";
+        resetReserveTimeState();
         checkOverlap();
       }
       if (tabName === "places" && !placesHasUnsavedChanges && isManagerOrAdminRole()) {
@@ -2052,6 +2262,7 @@
 
       if (isManagerOrAdminRole()) {
         renderManageReservations();
+        renderApprovedReservations();
         renderManageBatchGroups();
         renderAdminPlaces();
         renderAuditLogs();
@@ -2071,6 +2282,7 @@
       document.getElementById("resPlace").innerHTML = opts;
       document.getElementById("batchPlace").innerHTML = opts;
       document.getElementById("editBatchPlace").innerHTML = opts;
+      document.getElementById("editApprovedPlace").innerHTML = opts;
     }
 
     function renderPlacesStatus(selectedDate) {
@@ -2225,6 +2437,9 @@
       }).join("");
     }
 
+    // =========================================================
+    // 7. 중복 체크 및 예약 신청
+    // =========================================================
     function hasTimeOverlap(s1, e1, s2, e2) { return s1 < e2 && e1 > s2; }
     function normalizeHhmmss(t) {
       if (!t) return "00:00:00";
@@ -2232,11 +2447,12 @@
       return `${h.padStart(2, "0")}:${m.padStart(2, "0")}:${s.padStart(2, "0")}`;
     }
 
-    function getOverlapConflicts(placeId, dateVal, startVal, endVal) {
+    function getOverlapConflicts(placeId, dateVal, startVal, endVal, excludeId = null) {
       if (!placeId || !dateVal || !startVal || !endVal || startVal >= endVal) return [];
       const s1 = normalizeHhmmss(startVal);
       const e1 = normalizeHhmmss(endVal);
       return reservationsCache.filter(r =>
+        (!excludeId || String(r.id) !== String(excludeId)) &&
         Number(r.place_id) === Number(placeId) &&
         r.use_date === dateVal &&
         r.status !== "canceled" &&
@@ -2336,7 +2552,15 @@
           processorName: applicantName
         });
 
+        // 관리자/매니저에게 장소예약 승인요청 푸시 알림 발송
+        await sendWebPushAlert({
+          targetRoles: ["admin", "manager"],
+          title: "장소예약 승인 요청",
+          body: `${payload.department}(${payload.manager_name}) · ${placeLabel} · ${payload.use_date} ${formatTimeRange(payload.start_time, payload.end_time)}`
+        });
+
         document.getElementById("resPurpose").value = "";
+        resetReserveTimeState();
         await loadAllData();
 
         if (isManagerOrAdmin) {
@@ -2349,28 +2573,9 @@
       }
     }
 
-    function groupBatchReservations(rows) {
-      const map = new Map();
-      for (const r of rows) {
-        if (!r.batch_group_id) continue;
-        if (!map.has(r.batch_group_id)) map.set(r.batch_group_id, []);
-        map.get(r.batch_group_id).push(r);
-      }
-      const groups = [];
-      for (const [groupId, items] of map.entries()) {
-        items.sort((a, b) => a.use_date.localeCompare(b.use_date));
-        const first = items[0];
-        const last = items[items.length - 1];
-        let cycleLabel = "반복";
-        if (items.length >= 2) {
-          const diffDays = Math.round((parseLocalDate(items[1].use_date) - parseLocalDate(first.use_date)) / 86400000);
-          cycleLabel = diffDays === 7 ? "매주 같은 요일" : "매월 같은 날짜";
-        }
-        groups.push({ groupId, items, first, last, count: items.length, cycleLabel });
-      }
-      return groups;
-    }
-
+    // =========================================================
+    // 8. 내 예약 내역
+    // =========================================================
     function renderMyReservations() {
       const hiddenIds = new Set(loadJsonStorage(STORAGE_KEYS.userHiddenIds, []));
       const mineSingle = reservationsCache.filter(r =>
@@ -2420,6 +2625,28 @@
       renderMyReservations();
     }
 
+    // =========================================================
+    // 9. 예약 승인·일괄등록 (가 / 나 / 다 / 라)
+    // =========================================================
+    function getRequestCandidateRows() {
+      const adminHidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
+      const searchDate = document.getElementById("reqSearchDate")?.value || "";
+      return reservationsCache.filter(r => {
+        if (r.batch_group_id) return false;
+        if (adminHidden.has(String(r.id))) return false;
+        // 가) 예약 승인 요청에는 승인대기(pending)와 거부(rejected) 항목만 표시
+        if (r.status !== "pending" && r.status !== "rejected") return false;
+        if (searchDate && r.use_date !== searchDate) return false;
+        return true;
+      });
+    }
+
+    function clearRequestDateFilter() {
+      const el = document.getElementById("reqSearchDate");
+      if (el) el.value = "";
+      renderManageReservations();
+    }
+
     function updateSelectedDecisionSummary() {
       const summaryEl = document.getElementById("selectedDecisionSummary");
       if (!summaryEl) return;
@@ -2429,35 +2656,62 @@
         if (val === "approved") appCount++;
         if (val === "rejected") rejCount++;
       });
-      summaryEl.textContent = `여러 항목에서 '승인' 또는 '거부'를 선택한 뒤 상단의 [적용] 버튼으로 최종 결정하세요. (선택 ${appCount + rejCount}건: 승인 ${appCount}, 거부 ${rejCount})`;
+      summaryEl.textContent =
+        `승인대기·거부 항목만 표시됩니다. 선택 후 [적용]을 눌러야 최종 반영됩니다. ` +
+        `(선택 ${appCount + rejCount}건: 승인 ${appCount}, 거부 ${rejCount} · 삭제대기 ${stagedRequestDeleteIds.size}건)`;
     }
 
     function selectDecisionChoice(id, choice) {
       const key = String(id);
+      stagedRequestDeleteIds.delete(key);
       if (pendingDecisionChoice.get(key) === choice) pendingDecisionChoice.delete(key);
       else pendingDecisionChoice.set(key, choice);
       renderManageReservations();
     }
 
+    function toggleStageSingleRequestDelete(id) {
+      const key = String(id);
+      if (stagedRequestDeleteIds.has(key)) stagedRequestDeleteIds.delete(key);
+      else {
+        stagedRequestDeleteIds.add(key);
+        pendingDecisionChoice.delete(key);
+      }
+      renderManageReservations();
+    }
+
+    // '내역 전체 삭제'는 가) 항목에만 적용하며, '적용' 버튼을 누르기 전까지 삭제 대기 상태로만 유지
+    function stageDeleteAllRequestReservations() {
+      const visibleRows = getRequestCandidateRows();
+      if (!visibleRows.length) return alert("삭제 대상으로 지정할 예약 승인 요청 항목이 없습니다.");
+      visibleRows.forEach(r => {
+        const key = String(r.id);
+        stagedRequestDeleteIds.add(key);
+        pendingDecisionChoice.delete(key);
+      });
+      renderManageReservations();
+      showPopupToast("삭제 대기 지정", `${visibleRows.length}건이 삭제 대기로 표시되었습니다. 상단의 [적용] 버튼을 눌러야 최종 삭제됩니다.`, { isInfo: true });
+    }
+
     function clearSelectedDecisions() {
       pendingDecisionChoice.clear();
+      stagedRequestDeleteIds.clear();
       renderManageReservations();
     }
 
     function renderManageReservations() {
-      const adminHidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
-      const singleRows = reservationsCache.filter(r => !r.batch_group_id && !adminHidden.has(String(r.id)));
-      document.getElementById("manageReservationsBody").innerHTML = singleRows.map(r => {
+      const rows = getRequestCandidateRows();
+      document.getElementById("manageReservationsBody").innerHTML = rows.map(r => {
         const key = String(r.id);
         const chosen = pendingDecisionChoice.get(key) || "";
+        const isStagedDel = stagedRequestDeleteIds.has(key);
         return `
-          <tr>
+          <tr class="${isStagedDel ? "staged-delete" : ""}">
             <td data-label="날짜">${formatDateWithWeekday(r.use_date)}</td>
             <td data-label="시간">${formatTimeRange(r.start_time, r.end_time)}</td>
             <td data-label="장소">${r.places ? `[${r.places.floor}] ${r.places.name}` : r.place_id}</td>
             <td data-label="소속부서/담당자">${r.department} / ${r.manager_name}</td>
             <td data-label="목적">${r.purpose}</td>
-            <td data-label="상태">${statusBadge(r.status)}</td>
+            <td data-label="상태">${statusBadge(r.status)}${isStagedDel ? ` <span class="badge b-rejected">삭제대기</span>` : ""}</td>
             <td data-label="사유/조정메모" class="td-full"><input type="text" id="comment-${r.id}" value="${r.admin_comment || ""}" placeholder="거부/조정메모 입력" /></td>
             <td data-label="처리" class="td-full">
               <div class="row">
@@ -2465,17 +2719,21 @@
                 <button type="button" class="choice-btn small ${chosen === "rejected" ? "active-reject" : ""}" onclick="selectDecisionChoice('${r.id}', 'rejected')">거부</button>
               </div>
             </td>
-            <td data-label="삭제" class="td-full"><button type="button" class="danger small" onclick="deleteSingleManageReservation('${r.id}')">삭제</button></td>
+            <td data-label="삭제" class="td-full">
+              <button type="button" class="${isStagedDel ? "secondary" : "danger"} small" onclick="toggleStageSingleRequestDelete('${r.id}')">${isStagedDel ? "삭제취소" : "삭제"}</button>
+            </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="9" class="muted">표시할 일반 예약 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="9" class="muted">표시할 예약 승인 요청 내역이 없습니다.</td></tr>`;
       updateSelectedDecisionSummary();
     }
 
     async function applySelectedDecisions() {
-      if (!pendingDecisionChoice.size) return alert("승인 또는 거부를 선택한 항목이 없습니다.");
+      if (!pendingDecisionChoice.size && !stagedRequestDeleteIds.size) {
+        return alert("승인·거부 또는 삭제 대기 중인 항목이 없습니다.");
+      }
 
-      const entries = Array.from(pendingDecisionChoice.entries());
+      const entries = Array.from(pendingDecisionChoice.entries()).filter(([key]) => !stagedRequestDeleteIds.has(key));
       const missingReasonItems = [];
       const prepared = [];
 
@@ -2492,7 +2750,9 @@
       const actorName = getCurrentActorName();
       const newlyApprovedInBatch = [];
       const blockedOverlapMessages = [];
+      const pushTargets = [];
 
+      // 1) 선택된 승인/거부 반영
       for (const { target, nextStatus, comment } of prepared) {
         const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
         if (nextStatus === "approved") {
@@ -2513,6 +2773,16 @@
         if (nextStatus === "approved") newlyApprovedInBatch.push(target);
         pendingDecisionChoice.delete(String(target.id));
 
+        if (target.user_id) {
+          pushTargets.push({
+            userId: target.user_id,
+            statusLabel: nextStatus === "approved" ? "승인" : "거부",
+            placeText,
+            date: target.use_date,
+            timeText: formatTimeRange(target.start_time, target.end_time)
+          });
+        }
+
         appendAuditLog({
           type: "DECISION",
           targetSummary: `${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} · ${placeText}`,
@@ -2522,57 +2792,256 @@
         });
       }
 
+      // 2) 삭제 대기 지정된 요청 건 최종 삭제 반영
+      if (stagedRequestDeleteIds.size > 0) {
+        const delIds = Array.from(stagedRequestDeleteIds);
+        const { error: delError } = await db.from("reservations").delete().in("id", delIds);
+        if (delError) {
+          const hidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
+          delIds.forEach(id => hidden.add(String(id)));
+          saveJsonStorage(STORAGE_KEYS.adminHiddenIds, Array.from(hidden));
+        }
+
+        appendAuditLog({
+          type: "DECISION",
+          targetSummary: `예약 승인 요청 ${delIds.length}건`,
+          partySummary: "대상: 가) 예약 승인 요청 내역",
+          detail: "적용 버튼 클릭으로 요청 내역 삭제 확정",
+          processorName: actorName
+        });
+        stagedRequestDeleteIds.clear();
+      }
+
+      // 신청자 본인에게 승인/거부 푸시 알림 발송
+      for (const p of pushTargets) {
+        await sendWebPushAlert({
+          targetUserIds: [p.userId],
+          title: `예약 신청 ${p.statusLabel} 완료`,
+          body: `${p.placeText} · ${p.date} ${p.timeText} 예약이 ${p.statusLabel}되었습니다.`
+        });
+      }
+
       await loadAllData();
       if (blockedOverlapMessages.length > 0) {
         const popupText = `이미 겹치는 승인 일정이 있어 일부 항목이 승인되지 않았습니다.\n${blockedOverlapMessages.join("\n")}`;
         showPopupToast("승인 불가 (일정 겹침)", popupText);
         alert(popupText);
+      } else {
+        showPopupToast("적용 완료", "선택한 처리 내용이 반영되었습니다.", { isInfo: true });
       }
     }
 
-    async function deleteSingleManageReservation(id) {
-      const target = reservationsCache.find(r => String(r.id) === String(id));
-      if (!confirm("이 예약 내역을 삭제하시겠습니까?")) return;
-      const { error } = await db.from("reservations").delete().eq("id", id);
-      if (error) {
-        const hidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
-        hidden.add(String(id));
-        saveJsonStorage(STORAGE_KEYS.adminHiddenIds, Array.from(hidden));
+    // 나) 예약 승인 내역 (승인 상태 항목만 표시 + 날짜별 검색 + 선택 수정/삭제)
+    function getApprovedHistoryRows() {
+      const adminHidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
+      const searchDate = document.getElementById("approvedSearchDate")?.value || "";
+      return reservationsCache.filter(r => {
+        if (r.batch_group_id) return false;
+        if (adminHidden.has(String(r.id))) return false;
+        if (r.status !== "approved") return false;
+        if (searchDate && r.use_date !== searchDate) return false;
+        return true;
+      });
+    }
+
+    function clearApprovedDateFilter() {
+      const el = document.getElementById("approvedSearchDate");
+      if (el) el.value = "";
+      renderApprovedReservations();
+    }
+
+    function toggleApprovedRowSelect(id) {
+      const key = String(id);
+      if (selectedApprovedIds.has(key)) selectedApprovedIds.delete(key);
+      else selectedApprovedIds.add(key);
+      updateApprovedSelectedInfo();
+    }
+
+    function toggleSelectAllApproved(selectAll) {
+      const rows = getApprovedHistoryRows();
+      if (selectAll) {
+        rows.forEach(r => selectedApprovedIds.add(String(r.id)));
+      } else {
+        rows.forEach(r => selectedApprovedIds.delete(String(r.id)));
       }
-      pendingDecisionChoice.delete(String(id));
+      renderApprovedReservations();
+    }
+
+    function updateApprovedSelectedInfo() {
+      const el = document.getElementById("approvedSelectedInfo");
+      if (el) {
+        el.textContent = `승인 상태 항목만 표시됩니다. 원하는 항목을 선택해 수정하거나 삭제할 수 있습니다. (선택 ${selectedApprovedIds.size}건)`;
+      }
+    }
+
+    function renderApprovedReservations() {
+      const rows = getApprovedHistoryRows();
+      document.getElementById("approvedReservationsBody").innerHTML = rows.map(r => {
+        const key = String(r.id);
+        const checked = selectedApprovedIds.has(key) ? "checked" : "";
+        return `
+          <tr>
+            <td data-label="선택"><input type="checkbox" ${checked} onchange="toggleApprovedRowSelect('${r.id}')" style="width:18px; height:18px;" /></td>
+            <td data-label="날짜">${formatDateWithWeekday(r.use_date)}</td>
+            <td data-label="시간">${formatTimeRange(r.start_time, r.end_time)}</td>
+            <td data-label="장소">${r.places ? `[${r.places.floor}] ${r.places.name}` : r.place_id}</td>
+            <td data-label="소속부서/담당자">${r.department} / ${r.manager_name}</td>
+            <td data-label="목적">${r.purpose}</td>
+            <td data-label="상태">${statusBadge(r.status)}</td>
+            <td data-label="메모">${r.admin_comment || "-"}</td>
+            <td data-label="관리" class="td-full">
+              <div class="row">
+                <button type="button" class="secondary small" onclick="openApprovedEditModal('${r.id}')">수정</button>
+                <button type="button" class="danger small" onclick="deleteSingleApprovedReservation('${r.id}')">삭제</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="9" class="muted">표시할 예약 승인 내역이 없습니다.</td></tr>`;
+      updateApprovedSelectedInfo();
+    }
+
+    function openSelectedApprovedEdit() {
+      if (selectedApprovedIds.size === 0) return alert("수정할 승인 내역을 먼저 선택해 주세요.");
+      if (selectedApprovedIds.size > 1) return alert("단건 수정 모달은 1건 선택 시 열립니다. 1건만 선택해 주세요.");
+      const targetId = Array.from(selectedApprovedIds)[0];
+      openApprovedEditModal(targetId);
+    }
+
+    function openApprovedEditModal(id) {
+      const target = reservationsCache.find(r => String(r.id) === String(id));
+      if (!target) return;
+      initSplitTimeSelectors();
+      document.getElementById("editApprovedId").value = target.id;
+      document.getElementById("editApprovedPlace").value = String(target.place_id);
+      document.getElementById("editApprovedDate").value = target.use_date;
+      setSplitTimeValue("editApprovedStart", target.start_time.slice(0, 5));
+      setSplitTimeValue("editApprovedEnd", target.end_time.slice(0, 5));
+      document.getElementById("editApprovedDept").value = target.department;
+      document.getElementById("editApprovedManager").value = target.manager_name;
+      document.getElementById("editApprovedPurpose").value = target.purpose;
+      document.getElementById("editApprovedComment").value = target.admin_comment || "";
+      document.getElementById("approvedEditModal").classList.remove("hidden");
+    }
+
+    function closeApprovedEditModal() {
+      document.getElementById("approvedEditModal").classList.add("hidden");
+    }
+
+    async function saveApprovedSingleEdit() {
+      syncSplitTimeToHidden("editApprovedStart");
+      syncSplitTimeToHidden("editApprovedEnd");
+      const id = document.getElementById("editApprovedId").value;
+      const place_id = Number(document.getElementById("editApprovedPlace").value);
+      const use_date = document.getElementById("editApprovedDate").value;
+      const start_time = document.getElementById("editApprovedStartTime").value;
+      const end_time = document.getElementById("editApprovedEndTime").value;
+      const department = document.getElementById("editApprovedDept").value.trim();
+      const manager_name = document.getElementById("editApprovedManager").value.trim();
+      const purpose = document.getElementById("editApprovedPurpose").value.trim();
+      const admin_comment = document.getElementById("editApprovedComment").value.trim();
+
+      if (!place_id || !use_date || !department || !manager_name || !purpose) {
+        return alert("필수 항목을 모두 입력해 주세요.");
+      }
+      if (start_time >= end_time) return alert("종료 시간은 시작 시간보다 늦어야 합니다.");
+
+      const conflicts = getOverlapConflicts(place_id, use_date, start_time, end_time, id).filter(r => r.status === "approved");
+      if (conflicts.length > 0) {
+        return alert("이미 승인된 다른 예약과 시간이 겹칩니다.");
+      }
+
+      const { error } = await db.from("reservations").update({
+        place_id,
+        use_date,
+        start_time,
+        end_time,
+        department,
+        manager_name,
+        purpose,
+        admin_comment: admin_comment || null
+      }).eq("id", id);
+
+      if (error) return alert("승인 내역 수정 실패: " + error.message);
+
+      const placeObj = placesCache.find(p => p.id === place_id);
+      const placeLabel = placeObj ? `[${placeObj.floor}] ${placeObj.name}` : `장소 #${place_id}`;
+      appendAuditLog({
+        type: "DECISION",
+        targetSummary: `${formatDateWithWeekday(use_date)} ${formatTimeRange(start_time, end_time)} · ${placeLabel}`,
+        partySummary: `${department} / 담당: ${manager_name}`,
+        detail: `승인 예약 내역 수정 (목적: ${purpose})`,
+        processorName: getCurrentActorName()
+      });
+
+      selectedApprovedIds.delete(String(id));
+      closeApprovedEditModal();
+      showPopupToast("수정 완료", "승인 예약 내역이 수정되었습니다.", { isInfo: true });
+      await loadAllData();
+    }
+
+    async function deleteSingleApprovedReservation(id) {
+      const target = reservationsCache.find(r => String(r.id) === String(id));
+      if (!confirm("선택한 승인 예약 내역을 삭제하시겠습니까?")) return;
+      const { error } = await db.from("reservations").delete().eq("id", id);
+      if (error) return alert("승인 내역 삭제 실패: " + error.message);
+
+      selectedApprovedIds.delete(String(id));
       if (target) {
+        const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
         appendAuditLog({
           type: "DECISION",
-          targetSummary: `${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)}`,
-          partySummary: `${target.department} / ${target.manager_name}`,
-          detail: `예약 내역 개별 삭제`,
+          targetSummary: `${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} · ${placeText}`,
+          partySummary: `${target.department} / 담당: ${target.manager_name}`,
+          detail: "승인 예약 내역 삭제",
           processorName: getCurrentActorName()
         });
       }
       await loadAllData();
     }
 
-    async function deleteAllManageReservations() {
-      const adminHidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
-      const singleRows = reservationsCache.filter(r => !r.batch_group_id && !adminHidden.has(String(r.id)));
-      if (!singleRows.length) return alert("삭제할 예약 내역이 없습니다.");
-      if (!confirm(`일반 예약 내역 ${singleRows.length}건을 전체 삭제하시겠습니까?`)) return;
+    async function deleteSelectedApprovedReservations() {
+      if (selectedApprovedIds.size === 0) return alert("삭제할 승인 내역을 먼저 선택해 주세요.");
+      const ids = Array.from(selectedApprovedIds);
+      if (!confirm(`선택한 승인 예약 내역 ${ids.length}건을 삭제하시겠습니까?`)) return;
 
-      const ids = singleRows.map(r => r.id);
       const { error } = await db.from("reservations").delete().in("id", ids);
-      if (error) {
-        ids.forEach(id => adminHidden.add(String(id)));
-        saveJsonStorage(STORAGE_KEYS.adminHiddenIds, Array.from(adminHidden));
-      }
+      if (error) return alert("선택 삭제 실패: " + error.message);
 
       appendAuditLog({
         type: "DECISION",
-        targetSummary: `일반 예약 ${singleRows.length}건`,
-        partySummary: "대상: 일반 예약 내역 전체",
-        detail: "예약 승인·조정 일반 내역 전체 삭제 실행",
+        targetSummary: `승인 예약 ${ids.length}건`,
+        partySummary: "대상: 나) 예약 승인 내역",
+        detail: "선택한 승인 예약 내역 일괄 삭제",
         processorName: getCurrentActorName()
       });
+
+      selectedApprovedIds.clear();
+      showPopupToast("삭제 완료", `${ids.length}건의 승인 내역이 삭제되었습니다.`, { isInfo: true });
       await loadAllData();
+    }
+
+    // 다) 일괄등록 내역 모음 & 라) 일괄 일정 등록
+    function groupBatchReservations(rows) {
+      const map = new Map();
+      for (const r of rows) {
+        if (!r.batch_group_id) continue;
+        if (!map.has(r.batch_group_id)) map.set(r.batch_group_id, []);
+        map.get(r.batch_group_id).push(r);
+      }
+      const groups = [];
+      for (const [groupId, items] of map.entries()) {
+        items.sort((a, b) => a.use_date.localeCompare(b.use_date));
+        const first = items[0];
+        const last = items[items.length - 1];
+        let cycleLabel = "반복";
+        if (items.length >= 2) {
+          const diffDays = Math.round((parseLocalDate(items[1].use_date) - parseLocalDate(first.use_date)) / 86400000);
+          cycleLabel = diffDays === 7 ? "매주 같은 요일" : "매월 같은 날짜";
+        }
+        groups.push({ groupId, items, first, last, count: items.length, cycleLabel });
+      }
+      return groups;
     }
 
     function renderManageBatchGroups() {
@@ -2755,6 +3224,9 @@
       await loadAllData();
     }
 
+    // =========================================================
+    // 10. 로그, 장소관리, 회원관리
+    // =========================================================
     function resetLogFilters() {
       document.getElementById("logStartDate").value = "";
       document.getElementById("logEndDate").value = "";
@@ -3267,7 +3739,9 @@
     bindKeyboardShortcuts();
     initSavedIdUI();
     initSplitTimeSelectors();
+    resetReserveTimeState();
     applyDefaultViewModeForDevice();
+    initOneSignalPush();
     refreshSessionState();
   </script>
 </body>
