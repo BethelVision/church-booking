@@ -8,352 +8,250 @@
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f6f8fb;
       --card: #ffffff;
-      --text: #1f2328;
-      --muted: #656d76;
-      --line: #d8dee4;
-      --primary: #155EEF;
-      --primary-hover: #004eeb;
-      --danger: #cf222e;
-      --success: #1a7f37;
-      --warn: #9a6700;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #059669;
+      --warning: #d97706;
+      --line: #e5e7eb;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #111827; color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .container { max-width: 1280px; margin: 20px auto; padding: 0 16px 48px; }
+    header h1 { font-size: 18px; margin: 0; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 16px; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .sub-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 14px;
-    }
-    h1 { font-size: 20px; margin: 0; }
-    h2 { font-size: 17px; margin: 0 0 12px; }
-    h3 { font-size: 15px; margin: 0 0 8px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .sub-box { background: #f9fafb; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    h2 { margin: 0 0 14px; font-size: 17px; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    .field { margin-bottom: 12px; }
-    .hm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
     input, select, textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
+      width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px;
+      font-size: 14px; background: #fff;
     }
-    input[type="radio"], input[type="checkbox"] { width: auto; padding: 0; margin: 0; cursor: pointer; }
-    .locked-input { background: #f3f4f6 !important; color: #4b5563 !important; font-weight: 600; cursor: not-allowed; }
-    .radio-save-id {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      margin-bottom: 0;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-    .radio-save-id span { line-height: 1.2; }
+    input.locked-input { background: #f3f4f6; color: #4b5563; cursor: not-allowed; font-weight: 600; }
+    .field { margin-bottom: 12px; }
     button {
-      border: 1px solid var(--primary);
-      background: var(--primary);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     button:hover { background: var(--primary-hover); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
-    button.secondary:hover { background: #f3f4f6; }
-    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    button.success { background: var(--success); border-color: var(--success); color: #fff; }
-    button.warning { background: #b54708; border-color: #b54708; color: #fff; }
+    button.secondary { background: #4b5563; }
+    button.danger { background: var(--danger); }
+    button.success { background: var(--success); }
+    button.warning { background: var(--warning); }
     button.small { padding: 5px 10px; font-size: 12px; }
-    button.choice-btn { background: #fff; color: var(--text); border-color: var(--line); }
-    button.choice-btn.active-approve { background: var(--success); border-color: var(--success); color: #fff; }
-    button.choice-btn.active-reject { background: var(--danger); border-color: var(--danger); color: #fff; }
-
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .tab-btn {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 7px 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      background: #e5e7eb; color: #374151; padding: 9px 14px; border-radius: 8px;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .tab-btn.tab-highlight { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(207, 34, 46, 0.16); }
-
-    .alert-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--danger);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-      line-height: 1.4;
-    }
-    .alert-pill.user-pill { background: #0969da; }
-
-    .format-group { display: inline-flex; align-items: center; gap: 6px; }
-    .format-label { font-size: 12px; font-weight: 700; color: var(--muted); }
-    .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
-    .view-toggle button { border: none; border-radius: 0; background: #fff; color: var(--text); padding: 6px 11px; font-size: 12px; }
-    .view-toggle button.active { background: var(--primary); color: #fff; }
-
-    .day-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #eef4ff;
-      color: #1d4ed8;
-      border: 1px solid #c7d7fe;
-    }
-    .day-pill.sun { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-
-    .fav-btn {
-      border: 1px solid var(--line);
-      background: #fff;
-      color: #667085;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.4;
-      cursor: pointer;
-    }
-    .fav-btn.active { background: #fef9c3; border-color: #eab308; color: #a16207; }
-
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .b-pending { background: #fff8c5; color: #9a6700; }
-    .b-approved { background: #dafbe1; color: #1a7f37; }
-    .b-rejected { background: #ffebe9; color: #cf222e; }
-    .b-canceled { background: #eaeef2; color: #57606a; }
-    .b-batch { background: #eef4ff; color: #1d4ed8; }
-    .b-log { background: #f3e8ff; color: #6b21a8; }
-
-    .warn-box { background: #fff8c5; border: 1px solid #d4a72c; color: #7d4e00; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-btn.tab-highlight { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25); }
+    .tab-btn.active.tab-highlight { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .alert-pill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.2; background: #ef4444; color: #fff; }
+    .alert-pill.user-pill { background: #d97706; color: #fff; }
+    .tab-btn.active .alert-pill { background: #ffffff; color: var(--primary); }
     .hidden { display: none !important; }
-    .table-wrap { overflow-x: auto; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved { background: #d1fae5; color: #065f46; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .b-canceled { background: #f3f4f6; color: #4b5563; }
+    .b-batch { background: #e0e7ff; color: #3730a3; }
+    .b-log { background: #e0f2fe; color: #075985; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
-    th { background: #f6f8fa; font-weight: 700; }
-    tr.staged-delete td { background: #fff1f2 !important; color: #9f1239; }
+    th, td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f9fafb; font-weight: 700; white-space: nowrap; }
+    .place-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
+    .slot-item { border-left: 4px solid var(--primary); border-radius: 6px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+    .warn-box { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 13px; }
 
-    .place-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fafbfc; }
-    .slot-item { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid var(--primary); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+    .save-id-row { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; cursor: pointer; user-select: none; font-size: 13px; color: #374151; font-weight: 600; }
+    .save-id-row input[type="radio"] { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 
-    .timetable-wrapper { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-    .timetable-grid { display: grid; min-width: 760px; position: relative; }
-    .tt-header-corner { background: #f6f8fa; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 8px 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; position: sticky; top: 0; z-index: 4; }
-    .tt-place-header { background: #f6f8fa; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 6px 6px; text-align: center; position: sticky; top: 0; z-index: 3; }
+    .day-pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; white-space: nowrap; }
+    .day-pill.sun { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+    .hm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .view-toggle, .clock-toggle { display: inline-flex; background: #e5e7eb; padding: 3px; border-radius: 8px; gap: 4px; }
+    .view-toggle button, .clock-toggle button { background: transparent; color: #374151; padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+    .view-toggle button.active, .clock-toggle button.active { background: #ffffff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .clock-toggle { background: #374151; }
+    .clock-toggle button { color: #d1d5db; padding: 5px 9px; }
+    .clock-toggle button.active { background: #ffffff; color: #111827; }
+
+    .timetable-wrapper { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .timetable-grid { display: grid; width: 100%; min-width: 100%; }
+    .tt-header-corner { background: #f3f4f6; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 4px; font-size: 12px; font-weight: 700; text-align: center; color: #4b5563; }
+    .tt-place-header { background: #f9fafb; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: center; min-width: 0; }
     .tt-place-header:last-child { border-right: none; }
-    .tt-place-top { display: flex; align-items: center; justify-content: center; gap: 4px; }
-    .tt-place-floor { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .tt-place-title { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 2px; word-break: keep-all; }
-    .tt-time-col { border-right: 1px solid var(--line); background: #fafbfc; }
-    .tt-time-slot { height: 52px; border-bottom: 1px solid #eef2f6; padding: 2px 6px; font-size: 11px; color: var(--muted); text-align: right; }
-    .tt-day-col { position: relative; border-right: 1px solid var(--line); background-image: repeating-linear-gradient(to bottom, transparent, transparent 51px, #f2f4f7 51px, #f2f4f7 52px); }
+    .tt-place-top { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
+    .tt-place-floor { display: inline-block; font-size: 10px; font-weight: 700; color: #374151; background: #e5e7eb; padding: 1px 6px; border-radius: 999px; }
+    .tt-place-title { font-size: 12px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .fav-btn { background: transparent; border: none; padding: 0 2px; font-size: 14px; line-height: 1; cursor: pointer; color: #9ca3af; }
+    .fav-btn:hover { background: transparent; color: #f59e0b; }
+    .fav-btn.active { color: #f59e0b; }
+
+    .tt-time-col { background: #fafafa; border-right: 1px solid var(--line); }
+    .tt-time-slot { height: 52px; border-bottom: 1px solid #f1f5f9; font-size: 11px; color: #6b7280; padding: 3px 4px 0 0; text-align: right; white-space: nowrap; }
+    .tt-day-col {
+      position: relative; border-right: 1px solid var(--line); min-width: 0;
+      background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 51px, #f1f5f9 51px, #f1f5f9 52px);
+    }
     .tt-day-col:last-child { border-right: none; }
-    .tt-event-block { position: absolute; left: 3px; right: 3px; border-radius: 7px; padding: 4px 6px; font-size: 11px; line-height: 1.25; overflow: hidden; border-left: 4px solid var(--primary); cursor: pointer; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08); }
-    .tt-event-block:hover { filter: brightness(0.97); z-index: 2; }
-    .tt-event-time { font-weight: 700; font-size: 10px; margin-bottom: 1px; }
-    .tt-event-dept { font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tt-event-purpose { color: #374151; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tt-event-block {
+      position: absolute; left: 2px; right: 2px; border-radius: 6px; padding: 3px 5px; font-size: 11px; line-height: 1.25;
+      overflow: hidden; border-left: 4px solid #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer;
+    }
+    .tt-event-block:hover { filter: brightness(0.97); z-index: 5; }
+    .tt-event-time { font-weight: 700; color: #111827; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tt-event-dept { font-weight: 600; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tt-event-purpose { color: #4b5563; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .draggable-place-row.dragging { opacity: 0.5; }
-    .draggable-place-row.drag-over { outline: 2px dashed var(--primary); }
-    .drag-order-cell { display: inline-flex; align-items: center; gap: 6px; cursor: grab; }
-    .drag-handle { font-weight: 700; color: #667085; }
-    .order-num-pill { background: #eef4ff; color: #1d4ed8; font-weight: 700; padding: 2px 7px; border-radius: 999px; font-size: 12px; }
-    .palette-editor { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-    .palette-color-input { width: 32px !important; height: 28px; padding: 1px !important; }
+    .choice-btn { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .choice-btn:hover { background: #e5e7eb; }
+    .choice-btn.active-approve { background: var(--success); color: #fff; border-color: var(--success); }
+    .choice-btn.active-reject { background: var(--danger); color: #fff; border-color: var(--danger); }
+    tr.staged-delete { background: #fef2f2; opacity: 0.72; }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.45); display: flex; align-items: center; justify-content: center; z-index: 900; padding: 16px; }
-    .modal-card { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(16, 24, 40, 0.15); }
+    .draggable-place-row { transition: background 0.15s ease; }
+    .draggable-place-row.dragging { opacity: 0.45; background: #eff6ff; }
+    .draggable-place-row.drag-over { border-top: 2px solid var(--primary); }
+    .drag-order-cell { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #374151; cursor: grab; user-select: none; }
+    .drag-order-cell:active { cursor: grabbing; }
+    .drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border-radius: 6px; background: #f3f4f6; border: 1px solid #d1d5db; color: #6b7280; font-size: 13px; }
+    .order-num-pill { display: inline-block; min-width: 22px; text-align: center; font-size: 13px; font-weight: 700; color: #111827; }
 
-    .popup-toast { position: fixed; top: 18px; right: 18px; z-index: 1000; max-width: 380px; background: #fff; border: 1px solid #fda29b; border-left: 5px solid var(--danger); border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 20px rgba(16, 24, 40, 0.14); }
-    .popup-toast.info-toast { border-color: #84caff; border-left-color: var(--primary); }
-    .popup-toast-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-    .popup-toast-body { font-size: 13px; color: #344054; white-space: pre-line; }
+    .palette-editor { display: inline-flex; align-items: center; gap: 4px; }
+    .palette-color-input { width: 32px !important; height: 28px; padding: 1px; border-radius: 6px; cursor: pointer; }
+
+    .popup-toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 1200; max-width: 390px;
+      background: #111827; color: #ffffff; border-left: 5px solid #ef4444;
+      border-radius: 10px; padding: 14px 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      font-size: 13px; line-height: 1.45;
+    }
+    .popup-toast.info-toast { border-left-color: #10b981; }
+    .popup-toast-title { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-card { background: #fff; border-radius: 12px; width: 100%; max-width: 560px; padding: 20px; border: 1px solid var(--line); box-shadow: 0 10px 25px rgba(0,0,0,0.18); }
 
     @media (max-width: 768px) {
-      .container { margin: 10px auto; padding: 0 10px 36px; }
-      .card { padding: 14px; border-radius: 10px; margin-bottom: 12px; }
-      h1 { font-size: 18px; }
-      h2 { font-size: 16px; }
-      #authBar { width: 100%; justify-content: space-between; }
-      #userInfoText { font-size: 12px; }
-      .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .tab-btn { justify-content: center; text-align: center; padding: 8px 8px; font-size: 12px; }
-      .view-toggle { width: 100%; }
-      .view-toggle button { flex: 1; font-size: 12px; padding: 7px 8px; }
-      .timetable-grid { min-width: 560px; }
-      .tt-time-slot { height: 46px; font-size: 10px; }
-      .tt-day-col { background-image: repeating-linear-gradient(to bottom, transparent, transparent 45px, #f2f4f7 45px, #f2f4f7 46px); }
-      .popup-toast { top: 10px; left: 10px; right: 10px; max-width: none; }
-      .modal-backdrop { padding: 10px; align-items: flex-end; }
-      .modal-card { padding: 16px; max-height: 86vh; border-radius: 14px; }
-
-      table.mobile-stack-table,
-      table.mobile-stack-table thead,
-      table.mobile-stack-table tbody,
-      table.mobile-stack-table tr,
-      table.mobile-stack-table th,
-      table.mobile-stack-table td { display: block; width: 100%; }
-      table.mobile-stack-table thead { display: none; }
-      table.mobile-stack-table tr { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03); }
-      table.mobile-stack-table td { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px dashed #eef2f6; padding: 6px 0; text-align: right; word-break: keep-all; }
-      table.mobile-stack-table td:last-child { border-bottom: none; padding-bottom: 2px; }
-      table.mobile-stack-table td::before { content: attr(data-label); font-weight: 700; color: var(--muted); font-size: 12px; text-align: left; flex-shrink: 0; }
-      table.mobile-stack-table td.td-full { flex-direction: column; align-items: stretch; text-align: left; }
-      table.mobile-stack-table td.td-full::before { margin-bottom: 4px; }
-      table.mobile-stack-table td .row { justify-content: flex-end; }
+      header { padding: 12px 14px; }
+      header h1 { font-size: 16px; }
+      .container { margin: 12px auto; padding: 0 10px; }
+      .card { padding: 14px; border-radius: 10px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; font-size: 13px; padding: 8px 12px; }
+      .mobile-stack-table, .mobile-stack-table tbody, .mobile-stack-table tr, .mobile-stack-table td { display: block; width: 100%; }
+      .mobile-stack-table thead { display: none; }
+      .mobile-stack-table tr { background: #ffffff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+      .mobile-stack-table td { border-bottom: 1px dashed #f3f4f6; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: right; font-size: 13px; }
+      .mobile-stack-table td:last-child { border-bottom: none; padding-bottom: 0; }
+      .mobile-stack-table td::before { content: attr(data-label); font-weight: 700; color: #4b5563; text-align: left; flex-shrink: 0; font-size: 12px; }
+      .mobile-stack-table td.td-full { flex-direction: column; align-items: stretch; text-align: left; }
+      .mobile-stack-table td.td-full::before { margin-bottom: 4px; }
+      .mobile-stack-table td[colspan] { justify-content: center; text-align: center; }
+      .mobile-stack-table td[colspan]::before { content: none; }
     }
   </style>
 </head>
 <body>
-  <div id="popupToast" class="popup-toast hidden" role="alert">
-    <div class="row" style="justify-content:space-between; align-items:flex-start;">
-      <div class="popup-toast-title" id="popupToastTitle">알림</div>
-      <button type="button" class="secondary small" onclick="hidePopupToast()">닫기</button>
-    </div>
-    <div class="popup-toast-body" id="popupToastBody"></div>
-  </div>
-
-  <!-- 장소 관리 미저장 변경사항 이탈 확인 팝업 -->
-  <div class="modal-backdrop hidden" id="leaveConfirmModal" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:420px;">
-      <h2>변경사항 미저장 안내</h2>
-      <p style="margin:12px 0 18px; font-size:14px;">이 페이지를 나가면 변경사항이 저장되지 않습니다. 계속하시겠습니까?</p>
-      <div class="row" style="justify-content:flex-end;">
-        <button type="button" class="secondary" onclick="resolveLeaveConfirm(false)">아니오</button>
-        <button type="button" class="danger" onclick="resolveLeaveConfirm(true)">예</button>
+  <header>
+    <h1>벧엘비전교회 장소 예약 시스템</h1>
+    <div class="header-actions">
+      <div class="clock-toggle hidden" id="clockFormatGroup" title="시간 표기 형식 전환">
+        <button type="button" id="btnClock12" onclick="setClockMode(12)">12시간</button>
+        <button type="button" id="btnClock24" class="active" onclick="setClockMode(24)">24시간</button>
       </div>
+      <span id="userInfoText" style="font-size:13px; color:#d1d5db;">로그인이 필요합니다</span>
+      <button type="button" class="secondary small hidden" id="btnMyInfo" onclick="openMyInfoModal()">내 정보</button>
+      <button type="button" class="secondary small hidden" id="btnLogout" onclick="logout()">로그아웃</button>
     </div>
+  </header>
+
+  <div id="popupToast" class="popup-toast hidden">
+    <div class="between" style="align-items:flex-start;">
+      <div class="popup-toast-title" id="popupToastTitle">알림</div>
+      <button type="button" class="small secondary" onclick="hidePopupToast()" style="padding:2px 7px; font-size:11px;">닫기</button>
+    </div>
+    <div id="popupToastBody" style="white-space:pre-line;"></div>
   </div>
 
-  <!-- 내 정보 모달 -->
-  <div class="modal-backdrop hidden" id="myInfoModal">
-    <div class="modal-card" style="max-width:440px;">
-      <h2>내 정보 수정</h2>
-      <div class="field">
+  <!-- 내 정보 수정 모달 -->
+  <div id="myInfoModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="between" style="margin-bottom:12px;">
+        <h3 style="margin:0;">내 정보 관리</h3>
+        <button type="button" class="secondary small" onclick="closeMyInfoModal()">닫기</button>
+      </div>
+      <div class="sub-box" style="margin-bottom:12px;">
         <label>이름 (실명)</label>
         <div class="row">
-          <input type="text" id="myInfoNameInput" style="flex:1; width:auto;" />
-          <button type="button" onclick="saveMyName()">이름 저장</button>
+          <input type="text" id="myInfoNameInput" placeholder="이름 입력" style="flex:1; width:auto;" />
+          <button type="button" class="small" onclick="saveMyName()">이름 저장</button>
         </div>
       </div>
-      <hr style="border:none; border-top:1px solid var(--line); margin:14px 0;" />
-      <div class="field">
-        <label>새 비밀번호 (6자 이상)</label>
-        <input type="password" id="myInfoNewPwInput" autocomplete="off" placeholder="새 비밀번호 입력" />
-      </div>
-      <div class="field">
-        <label>새 비밀번호 확인</label>
-        <input type="password" id="myInfoConfirmPwInput" autocomplete="off" placeholder="새 비밀번호 다시 입력" />
-      </div>
-      <button type="button" class="success" onclick="saveMyPassword()">비밀번호 변경 완료</button>
-      <div class="row" style="justify-content:flex-end; margin-top:14px;">
-        <button type="button" class="secondary" onclick="closeMyInfoModal()">닫기</button>
+      <div class="sub-box">
+        <h3 style="font-size:14px; margin-bottom:8px;">비밀번호 변경</h3>
+        <div class="field">
+          <label>새 비밀번호 (6자 이상)</label>
+          <input type="password" id="myInfoNewPwInput" autocomplete="off" placeholder="새 비밀번호 입력" />
+        </div>
+        <div class="field">
+          <label>새 비밀번호 확인</label>
+          <input type="password" id="myInfoConfirmPwInput" autocomplete="off" placeholder="새 비밀번호 다시 입력" />
+        </div>
+        <button type="button" class="success small" onclick="saveMyPassword()">비밀번호 변경</button>
       </div>
     </div>
   </div>
 
-  <!-- 승인 내역 단건 수정 모달 -->
-  <div class="modal-backdrop hidden" id="approvedEditModal">
-    <div class="modal-card">
-      <h2>승인 예약 내역 수정</h2>
-      <input type="hidden" id="editApprovedId" />
-      <div class="grid-2">
-        <div class="field">
-          <label>장소 *</label>
-          <select id="editApprovedPlace"></select>
-        </div>
-        <div class="field">
-          <label>사용 날짜 *</label>
-          <input type="date" id="editApprovedDate" />
-        </div>
-        <div class="field">
-          <label>시작 시간 *</label>
-          <div class="hm-row">
-            <select id="editApprovedStartHour" onchange="onSplitTimeChange('editApprovedStart')"></select>
-            <select id="editApprovedStartMin" onchange="onSplitTimeChange('editApprovedStart')"></select>
-          </div>
-          <input type="hidden" id="editApprovedStartTime" />
-        </div>
-        <div class="field">
-          <label>종료 시간 *</label>
-          <div class="hm-row">
-            <select id="editApprovedEndHour" onchange="onSplitTimeChange('editApprovedEnd')"></select>
-            <select id="editApprovedEndMin" onchange="onSplitTimeChange('editApprovedEnd')"></select>
-          </div>
-          <input type="hidden" id="editApprovedEndTime" />
-        </div>
-        <div class="field">
-          <label>소속 부서 *</label>
-          <input type="text" id="editApprovedDept" />
-        </div>
-        <div class="field">
-          <label>담당자 실명 *</label>
-          <input type="text" id="editApprovedManager" />
-        </div>
-      </div>
-      <div class="field">
-        <label>사용 목적 *</label>
-        <input type="text" id="editApprovedPurpose" />
-      </div>
-      <div class="field">
-        <label>메모</label>
-        <input type="text" id="editApprovedComment" placeholder="메모 입력 (선택)" />
-      </div>
-      <div class="row" style="justify-content:flex-end; margin-top:8px;">
-        <button type="button" class="secondary" onclick="closeApprovedEditModal()">취소</button>
-        <button type="button" onclick="saveApprovedSingleEdit()">저장</button>
+  <!-- 장소 관리 미저장 경고 모달 -->
+  <div id="leaveConfirmModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin-bottom:8px;">변경사항 미저장 알림</h3>
+      <p style="margin:0 0 16px; font-size:14px; color:#374151; line-height:1.5;">
+        이 페이지를 나가면 변경사항이 저장되지 않습니다. 계속하시겠습니까?
+      </p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="secondary" onclick="resolveLeaveConfirm(false)">취소</button>
+        <button type="button" class="danger" onclick="resolveLeaveConfirm(true)">확인</button>
       </div>
     </div>
   </div>
 
   <!-- 일괄등록 수정 모달 -->
-  <div class="modal-backdrop hidden" id="batchEditModal">
+  <div id="batchEditModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h2>일괄등록 건 일괄 수정</h2>
+      <div class="between" style="margin-bottom:12px;">
+        <h3 style="margin:0;">일괄등록 일정 수정</h3>
+        <button type="button" class="secondary small" onclick="closeBatchEditModal()">닫기</button>
+      </div>
       <p class="muted" id="batchEditMeta" style="margin-bottom:12px;"></p>
       <input type="hidden" id="editBatchGroupId" />
       <div class="grid-2">
@@ -366,7 +264,7 @@
           <input type="text" id="editBatchDept" />
         </div>
         <div class="field">
-          <label>시작 시간 *</label>
+          <label>시작 시간 (시 / 분) *</label>
           <div class="hm-row">
             <select id="editBatchStartHour" onchange="onSplitTimeChange('editBatchStart')"></select>
             <select id="editBatchStartMin" onchange="onSplitTimeChange('editBatchStart')"></select>
@@ -374,7 +272,7 @@
           <input type="hidden" id="editBatchStartTime" />
         </div>
         <div class="field">
-          <label>종료 시간 *</label>
+          <label>종료 시간 (시 / 분) *</label>
           <div class="hm-row">
             <select id="editBatchEndHour" onchange="onSplitTimeChange('editBatchEnd')"></select>
             <select id="editBatchEndMin" onchange="onSplitTimeChange('editBatchEnd')"></select>
@@ -382,7 +280,7 @@
           <input type="hidden" id="editBatchEndTime" />
         </div>
         <div class="field">
-          <label>담당자 실명 *</label>
+          <label>담당자 성명 *</label>
           <input type="text" id="editBatchManager" />
         </div>
         <div class="field">
@@ -392,68 +290,140 @@
       </div>
       <div class="row" style="justify-content:flex-end; margin-top:8px;">
         <button type="button" class="secondary" onclick="closeBatchEditModal()">취소</button>
-        <button type="button" onclick="saveBatchGroupEdit()">전체 적용</button>
+        <button type="button" class="success" onclick="saveBatchGroupEdit()">수정 내용 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 예약 승인 내역 단건 수정 모달 -->
+  <div id="approvedEditModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="between" style="margin-bottom:12px;">
+        <h3 style="margin:0;">예약 승인 내역 수정</h3>
+        <button type="button" class="secondary small" onclick="closeApprovedEditModal()">닫기</button>
+      </div>
+      <input type="hidden" id="editApprovedId" />
+      <div class="grid-2">
+        <div class="field">
+          <label>장소 *</label>
+          <select id="editApprovedPlace"></select>
+        </div>
+        <div class="field">
+          <label>사용 날짜 *</label>
+          <input type="date" id="editApprovedDate" />
+        </div>
+        <div class="field">
+          <label>시작 시간 (시 / 분) *</label>
+          <div class="hm-row">
+            <select id="editApprovedStartHour" onchange="onSplitTimeChange('editApprovedStart')"></select>
+            <select id="editApprovedStartMin" onchange="onSplitTimeChange('editApprovedStart')"></select>
+          </div>
+          <input type="hidden" id="editApprovedStartTime" />
+        </div>
+        <div class="field">
+          <label>종료 시간 (시 / 분) *</label>
+          <div class="hm-row">
+            <select id="editApprovedEndHour" onchange="onSplitTimeChange('editApprovedEnd')"></select>
+            <select id="editApprovedEndMin" onchange="onSplitTimeChange('editApprovedEnd')"></select>
+          </div>
+          <input type="hidden" id="editApprovedEndTime" />
+        </div>
+        <div class="field">
+          <label>소속 부서 *</label>
+          <input type="text" id="editApprovedDept" />
+        </div>
+        <div class="field">
+          <label>담당자 성명 *</label>
+          <input type="text" id="editApprovedManager" />
+        </div>
+        <div class="field">
+          <label>사용 목적 *</label>
+          <input type="text" id="editApprovedPurpose" />
+        </div>
+        <div class="field">
+          <label>관리자 메모</label>
+          <input type="text" id="editApprovedComment" placeholder="조정 메모(선택)" />
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end; margin-top:8px;">
+        <button type="button" class="secondary" onclick="closeApprovedEditModal()">취소</button>
+        <button type="button" class="success" onclick="saveApprovedSingleEdit()">수정 반영</button>
       </div>
     </div>
   </div>
 
   <div class="container">
-    <div class="card between">
-      <div>
-        <h1>⛪ 벧엘비전교회 장소 예약 시스템</h1>
-        <div class="muted" id="subHeader">시간표 기반 공간 현황 조회 및 예약 승인 관리</div>
-      </div>
-      <div class="row" id="authBar">
-        <div class="format-group hidden" id="clockFormatGroup">
-          <span class="format-label">시간 형식</span>
-          <div class="view-toggle">
-            <button type="button" id="btnClock12" onclick="setClockMode(12)">12시간 형식</button>
-            <button type="button" id="btnClock24" class="active" onclick="setClockMode(24)">24시간 형식</button>
-          </div>
-        </div>
-        <span class="muted" id="userInfoText">로그인이 필요합니다</span>
-        <button type="button" class="secondary small hidden" id="btnMyInfo" onclick="openMyInfoModal()">내 정보</button>
-        <button type="button" class="secondary small hidden" id="btnLogout" onclick="logout()">로그아웃</button>
-      </div>
-    </div>
-
-    <!-- 로그인 / 회원가입 카드 -->
+    <!-- 1. 로그인 카드 -->
     <div class="card" id="authCard">
       <h2>로그인 / 회원가입</h2>
-      <p class="muted" style="margin-bottom:12px;">이메일·비밀번호로 로그인하거나 회원가입할 수 있습니다. 비밀번호 분실 시 [비밀번호 찾기]로 관리자에게 초기화를 요청하세요.</p>
+      <p class="muted" style="margin-bottom:14px;">
+        아이디와 비밀번호로 로그인하거나, 회원가입 버튼을 눌러 신규 계정을 등록해 주세요.
+      </p>
       <div class="grid-2">
-        <div>
-          <label for="authEmail">이메일</label>
-          <input type="email" id="authEmail" tabindex="1" autocomplete="off" placeholder="name@example.com" />
-          <label class="radio-save-id" onclick="handleSaveIdRadioClick(event)">
-            <input type="radio" id="saveIdRadio" name="saveIdOption" tabindex="3" onclick="event.stopPropagation(); handleSaveIdRadioClick(event);" />
+        <div class="field">
+          <label for="authUserId">아이디</label>
+          <input type="text" id="authUserId" autocomplete="off" placeholder="예: hong123" />
+          <label class="save-id-row" onclick="handleSaveIdRadioClick(event)">
+            <input type="radio" id="saveIdRadio" />
             <span>아이디 저장</span>
           </label>
         </div>
-        <div>
-          <label for="authPassword">비밀번호 (6자 이상)</label>
-          <input type="password" id="authPassword" tabindex="2" autocomplete="off" placeholder="비밀번호 입력" />
+        <div class="field">
+          <label for="authPassword">비밀번호</label>
+          <input type="password" id="authPassword" autocomplete="off" placeholder="비밀번호 6자 이상" />
         </div>
       </div>
-      <div class="row" style="margin-top:12px;">
-        <button type="button" tabindex="4" onclick="signInEmail()">로그인</button>
-        <button type="button" class="secondary" tabindex="5" onclick="signUpEmail()">회원가입</button>
-        <button type="button" class="secondary" tabindex="6" onclick="toggleFindPasswordBox()">비밀번호 찾기</button>
+      <div class="row">
+        <button type="button" onclick="signInWithId()">로그인</button>
+        <button type="button" class="secondary" onclick="openRegisterScreen()">회원가입</button>
+        <button type="button" class="warning" onclick="toggleFindPasswordBox()">비밀번호 찾기</button>
       </div>
 
-      <div class="sub-box hidden" id="findPasswordBox" style="margin-top:12px;">
-        <h3>비밀번호 초기화 요청 (관리자 조치)</h3>
+      <!-- 비밀번호 초기화 요청 패널 (버튼 클릭 시에만 열림) -->
+      <div id="findPasswordBox" class="sub-box hidden" style="margin-top:14px;">
+        <h3 style="font-size:14px; margin-bottom:6px;">비밀번호 초기화 요청</h3>
         <p class="muted" style="margin-bottom:10px;">
-          가입한 이메일을 입력해 요청을 남기면, 관리자 [회원 관리] 탭에서 비밀번호를 <strong>123456</strong>으로 초기화해 드립니다. 초기화 후 최초 로그인 시 새 비밀번호로 1회 변경해야 합니다.
+          비밀번호를 분실한 경우 아이디를 입력해 초기화 요청을 등록해 주세요. 관리자 승인 초기화 후 <strong>123456</strong>으로 로그인할 수 있습니다.
         </p>
         <div class="row">
-          <input type="email" id="resetRequestEmail" placeholder="가입한 이메일 입력" style="max-width:280px;" />
-          <button type="button" class="warning" onclick="requestPasswordReset()">초기화 요청하기</button>
+          <input type="text" id="resetRequestUserId" placeholder="초기화 요청할 아이디 입력" style="flex:1; min-width:200px; width:auto;" />
+          <button type="button" class="warning small" onclick="requestPasswordReset()">초기화 요청 접수</button>
           <button type="button" class="secondary small" onclick="toggleFindPasswordBox(false)">닫기</button>
         </div>
       </div>
 
       <div id="authMessage" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- 2. 최초 사용자 정보 등록 (회원가입 화면 통합) -->
+    <div class="card hidden" id="profileCard">
+      <div class="between" style="margin-bottom:8px;">
+        <h2 style="margin:0;">최초 사용자 정보 등록</h2>
+        <button type="button" class="secondary small" id="btnBackToLogin" onclick="backToLoginScreen()">로그인 화면으로</button>
+      </div>
+      <p class="muted" style="margin-bottom:12px;">사용하실 아이디·비밀번호와 실명·연락처를 입력해 주세요. 등록 후 관리자/매니저 승인이 완료되면 이용할 수 있습니다.</p>
+      <div class="grid-2">
+        <div class="field" id="regCredentialsFields1">
+          <label for="regUserId">사용할 아이디 * (영문 소문자·숫자·밑줄 3자 이상)</label>
+          <input type="text" id="regUserId" autocomplete="off" placeholder="예: hong123" />
+        </div>
+        <div class="field" id="regCredentialsFields2">
+          <label for="regPassword">비밀번호 * (6자 이상)</label>
+          <input type="password" id="regPassword" autocomplete="off" placeholder="비밀번호 6자 이상 입력" />
+        </div>
+        <div class="field">
+          <label for="regName">이름 (실명) *</label>
+          <input type="text" id="regName" placeholder="예: 홍길동" />
+        </div>
+        <div class="field">
+          <label for="regPhone">연락처 *</label>
+          <input type="text" id="regPhone" placeholder="예: 010-1234-5678" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:4px;">
+        <button type="button" onclick="registerWithIdAndProfile()">등록 및 승인 요청</button>
+      </div>
+      <div id="registerMessage" class="muted" style="margin-top:10px;"></div>
     </div>
 
     <!-- 비밀번호 강제 변경 카드 -->
@@ -473,23 +443,6 @@
         </div>
       </div>
       <button type="button" class="success" onclick="completeForcedPasswordChange()">비밀번호 변경 완료</button>
-    </div>
-
-    <!-- 최초 사용자 정보 등록 -->
-    <div class="card hidden" id="profileCard">
-      <h2>최초 사용자 정보 등록</h2>
-      <p class="muted" style="margin-bottom:12px;">예약 신청 및 승인 관리를 위해 이름과 연락처를 입력해 주세요. 등록 후 관리자 승인이 필요합니다.</p>
-      <div class="grid-2">
-        <div class="field">
-          <label>이름 (실명) *</label>
-          <input type="text" id="regName" placeholder="예: 홍길동" />
-        </div>
-        <div class="field">
-          <label>연락처 *</label>
-          <input type="text" id="regPhone" placeholder="예: 010-1234-5678" />
-        </div>
-      </div>
-      <button type="button" onclick="saveProfile()">등록 및 승인 요청</button>
     </div>
 
     <!-- 가입승인대기 -->
@@ -855,7 +808,7 @@
               <tr>
                 <th>이름</th>
                 <th>연락처</th>
-                <th>이메일</th>
+                <th>아이디</th>
                 <th>회원 상태</th>
                 <th>권한</th>
                 <th>계정 상태</th>
@@ -947,6 +900,7 @@
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const VIRTUAL_ID_DOMAIN = "@bethel.local";
     const DEFAULT_RESET_PASSWORD = "123456";
     const START_HOUR = 6;
     const END_HOUR = 24;
@@ -963,7 +917,7 @@
       placePalettes: "bv_place_palettes_v1",
       lastAppliedPlacesSnapshot: "bv_last_applied_places_v1",
       favoritePlaces: "bv_favorite_places_v1",
-      savedLoginEmail: "bv_saved_login_email_v1"
+      savedLoginUserId: "bv_saved_login_userid_v1"
     };
 
     const USER_STATUS_LABELS = {
@@ -1005,6 +959,31 @@
     let pendingDeletedPlaceIds = new Set();
     let pendingAddedPlaces = [];
     let oneSignalInitialized = false;
+
+    function normalizeUserIdInput(raw) {
+      return (raw || "").trim().toLowerCase();
+    }
+
+    function toAuthEmailFromUserId(rawUserId) {
+      const cleaned = normalizeUserIdInput(rawUserId);
+      if (!cleaned) return "";
+      if (cleaned.includes("@")) return cleaned;
+      return `${cleaned}${VIRTUAL_ID_DOMAIN}`;
+    }
+
+    function formatDisplayUserId(emailOrId) {
+      const val = (emailOrId || "").trim();
+      if (!val) return "-";
+      if (val.toLowerCase().endsWith(VIRTUAL_ID_DOMAIN)) {
+        return val.slice(0, -VIRTUAL_ID_DOMAIN.length);
+      }
+      return val;
+    }
+
+    function isValidNewUserId(rawUserId) {
+      const cleaned = normalizeUserIdInput(rawUserId);
+      return /^[a-z0-9._-]{3,30}$/.test(cleaned);
+    }
 
     async function initOneSignalPush() {
       if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("여기에_")) return;
@@ -1084,7 +1063,7 @@
         return currentProfile.name.trim();
       }
       if (currentSession && currentSession.user && currentSession.user.email) {
-        return currentSession.user.email;
+        return formatDisplayUserId(currentSession.user.email);
       }
       return "-";
     }
@@ -1104,12 +1083,8 @@
       } catch (_) {}
     }
 
-    function normalizeEmail(email) {
-      return (email || "").trim().toLowerCase();
-    }
-
     function clearPasswordInputs() {
-      ["authPassword", "newPasswordInput", "newPasswordConfirmInput", "myInfoNewPwInput", "myInfoConfirmPwInput"].forEach(id => {
+      ["authPassword", "regPassword", "newPasswordInput", "newPasswordConfirmInput", "myInfoNewPwInput", "myInfoConfirmPwInput"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
       });
@@ -1156,11 +1131,11 @@
     }
 
     function initSavedIdUI() {
-      const emailInput = document.getElementById("authEmail");
+      const idInput = document.getElementById("authUserId");
       clearPasswordInputs();
-      const savedEmail = localStorage.getItem(STORAGE_KEYS.savedLoginEmail) || "";
-      if (savedEmail) {
-        if (emailInput) emailInput.value = savedEmail;
+      const savedId = localStorage.getItem(STORAGE_KEYS.savedLoginUserId) || "";
+      if (savedId) {
+        if (idInput) idInput.value = savedId;
         syncSaveIdRadioUI(true);
       } else {
         syncSaveIdRadioUI(false);
@@ -1171,26 +1146,26 @@
       e.preventDefault();
       e.stopPropagation();
       const radio = document.getElementById("saveIdRadio");
-      const emailInput = document.getElementById("authEmail");
+      const idInput = document.getElementById("authUserId");
       const nextChecked = !Boolean(radio && radio.checked);
       syncSaveIdRadioUI(nextChecked);
 
       if (nextChecked) {
-        const currentEmail = emailInput ? emailInput.value.trim() : "";
-        if (currentEmail) {
-          localStorage.setItem(STORAGE_KEYS.savedLoginEmail, currentEmail);
+        const currentId = idInput ? idInput.value.trim() : "";
+        if (currentId) {
+          localStorage.setItem(STORAGE_KEYS.savedLoginUserId, currentId);
         }
       } else {
-        localStorage.removeItem(STORAGE_KEYS.savedLoginEmail);
+        localStorage.removeItem(STORAGE_KEYS.savedLoginUserId);
       }
     }
 
-    function persistSavedIdIfEnabled(emailValue) {
+    function persistSavedIdIfEnabled(idValue) {
       const radio = document.getElementById("saveIdRadio");
-      if (radio && radio.checked && emailValue.trim()) {
-        localStorage.setItem(STORAGE_KEYS.savedLoginEmail, emailValue.trim());
+      if (radio && radio.checked && idValue.trim()) {
+        localStorage.setItem(STORAGE_KEYS.savedLoginUserId, idValue.trim());
       } else if (radio && !radio.checked) {
-        localStorage.removeItem(STORAGE_KEYS.savedLoginEmail);
+        localStorage.removeItem(STORAGE_KEYS.savedLoginUserId);
       }
     }
 
@@ -1231,9 +1206,10 @@
 
     function getUserResetState(user) {
       const map = getPwResetMetaMap();
-      const emailKey = normalizeEmail(user?.email);
+      const authEmailKey = toAuthEmailFromUserId(user?.email);
+      const plainIdKey = formatDisplayUserId(user?.email).toLowerCase();
       const idKey = String(user?.id || "");
-      const localEntry = map[emailKey] || map[idKey] || {};
+      const localEntry = map[authEmailKey] || map[plainIdKey] || map[idKey] || {};
       return {
         resetRequested: Boolean(user?.reset_requested || localEntry.resetRequested),
         mustChangePassword: Boolean(user?.must_change_password || localEntry.mustChangePassword),
@@ -1243,8 +1219,8 @@
 
     function setUserResetState(user, patch) {
       const map = getPwResetMetaMap();
-      const emailKey = normalizeEmail(user?.email);
-      const key = emailKey || String(user?.id || "");
+      const authEmailKey = toAuthEmailFromUserId(user?.email);
+      const key = authEmailKey || String(user?.id || "");
       if (!key) return;
       map[key] = { ...(map[key] || {}), ...patch };
       savePwResetMetaMap(map);
@@ -1256,12 +1232,171 @@
       const shouldOpen = forceOpen === null ? box.classList.contains("hidden") : Boolean(forceOpen);
       box.classList.toggle("hidden", !shouldOpen);
       if (shouldOpen) {
-        const emailInput = document.getElementById("resetRequestEmail");
-        const loginEmail = document.getElementById("authEmail")?.value.trim();
-        if (emailInput && !emailInput.value.trim() && loginEmail) {
-          emailInput.value = loginEmail;
+        const reqInput = document.getElementById("resetRequestUserId");
+        const loginId = document.getElementById("authUserId")?.value.trim();
+        if (reqInput && !reqInput.value.trim() && loginId) {
+          reqInput.value = loginId;
         }
       }
+    }
+
+    function openRegisterScreen() {
+      toggleFindPasswordBox(false);
+      document.getElementById("authMessage").textContent = "";
+      document.getElementById("registerMessage").textContent = "";
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("profileCard").classList.remove("hidden");
+      document.getElementById("btnBackToLogin").classList.remove("hidden");
+      document.getElementById("regCredentialsFields1").classList.remove("hidden");
+      document.getElementById("regCredentialsFields2").classList.remove("hidden");
+
+      const typedId = document.getElementById("authUserId")?.value.trim() || "";
+      const typedPw = document.getElementById("authPassword")?.value || "";
+      document.getElementById("regUserId").value = typedId;
+      document.getElementById("regPassword").value = typedPw;
+      document.getElementById("regName").value = "";
+      document.getElementById("regPhone").value = "";
+    }
+
+    function backToLoginScreen() {
+      document.getElementById("profileCard").classList.add("hidden");
+      document.getElementById("registerMessage").textContent = "";
+      clearPasswordInputs();
+      document.getElementById("authCard").classList.remove("hidden");
+      initSavedIdUI();
+    }
+
+    async function registerWithIdAndProfile() {
+      const msgEl = document.getElementById("registerMessage");
+      msgEl.textContent = "";
+
+      const name = document.getElementById("regName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+
+      if (currentSession && currentSession.user) {
+        if (!name || !phone) {
+          msgEl.textContent = "이름과 연락처를 모두 입력해 주세요.";
+          return alert("이름과 연락처를 모두 입력해 주세요.");
+        }
+        const { error } = await db.from("users").upsert({
+          id: currentSession.user.id,
+          email: currentSession.user.email,
+          provider: "id",
+          name,
+          phone,
+          role: "user",
+          status: "pending"
+        });
+        if (error) return alert("등록 오류: " + error.message);
+
+        const displayId = formatDisplayUserId(currentSession.user.email);
+        appendAuditLog({
+          type: "AUTH",
+          targetSummary: `${name} (${displayId})`,
+          partySummary: `연락처: ${phone}`,
+          detail: "신규 프로필 등록 및 승인 요청 접수",
+          processorName: name
+        });
+        await sendWebPushAlert({
+          targetRoles: ["admin", "manager"],
+          title: "회원 가입승인 요청",
+          body: `${name} (${displayId} / ${phone}) 님의 가입승인 요청이 접수되었습니다.`
+        });
+        await refreshSessionState();
+        return;
+      }
+
+      const rawUserId = document.getElementById("regUserId").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      if (!rawUserId) {
+        msgEl.textContent = "사용할 아이디를 입력해 주세요.";
+        return showPopupToast("입력 확인", "사용할 아이디를 입력해 주세요.");
+      }
+      if (!isValidNewUserId(rawUserId)) {
+        const text = "아이디는 영문 소문자, 숫자, 밑줄(_), 점(.), 하이픈(-)으로 3~30자 이내로 입력해 주세요.";
+        msgEl.textContent = text;
+        return showPopupToast("아이디 형식 확인", text);
+      }
+      if (!password || password.length < 6) {
+        const text = "비밀번호는 6자 이상으로 입력해 주세요.";
+        msgEl.textContent = text;
+        return showPopupToast("입력 확인", text);
+      }
+      if (!name || !phone) {
+        const text = "이름(실명)과 연락처를 모두 입력해 주세요.";
+        msgEl.textContent = text;
+        return showPopupToast("입력 확인", text);
+      }
+
+      const authEmail = toAuthEmailFromUserId(rawUserId);
+      const displayId = formatDisplayUserId(authEmail);
+
+      const { data: signUpData, error: signUpError } = await db.auth.signUp({
+        email: authEmail,
+        password
+      });
+
+      if (signUpError) {
+        const isDup = /already registered|User already registered/i.test(signUpError.message || "");
+        const text = isDup
+          ? `이미 사용 중인 아이디('${displayId}')입니다. 다른 아이디를 입력해 주세요.`
+          : `회원가입 처리 실패: ${signUpError.message}`;
+        msgEl.textContent = text;
+        return showPopupToast("회원가입 실패", text);
+      }
+
+      let activeUser = signUpData?.user || null;
+      let activeSess = signUpData?.session || null;
+
+      if (!activeSess) {
+        const { data: loginData, error: loginErr } = await db.auth.signInWithPassword({
+          email: authEmail,
+          password
+        });
+        if (loginErr || !loginData?.session) {
+          const text = "계정이 생성되었으나 자동 로그인에 실패했습니다. Supabase에서 'Confirm email' 옵션을 끄고 로그인해 주세요.";
+          msgEl.textContent = text;
+          return showPopupToast("확인 필요", text);
+        }
+        activeUser = loginData.user;
+        activeSess = loginData.session;
+      }
+
+      currentSession = activeSess;
+
+      const { error: profileError } = await db.from("users").upsert({
+        id: activeUser.id,
+        email: authEmail,
+        provider: "id",
+        name,
+        phone,
+        role: "user",
+        status: "pending"
+      });
+
+      if (profileError) {
+        msgEl.textContent = "프로필 저장 오류: " + profileError.message;
+        return alert("프로필 저장 오류: " + profileError.message);
+      }
+
+      appendAuditLog({
+        type: "AUTH",
+        targetSummary: `${name} (${displayId})`,
+        partySummary: `연락처: ${phone}`,
+        detail: "신규 회원가입 및 승인 요청 접수",
+        processorName: name
+      });
+
+      await sendWebPushAlert({
+        targetRoles: ["admin", "manager"],
+        title: "회원 가입승인 요청",
+        body: `${name} (${displayId} / ${phone}) 님의 가입승인 요청이 접수되었습니다.`
+      });
+
+      clearPasswordInputs();
+      showPopupToast("가입승인 요청 완료", "회원가입과 승인 요청이 접수되었습니다. 관리자 승인 후 이용할 수 있습니다.", { isInfo: true });
+      await refreshSessionState();
     }
 
     async function openMyInfoModal() {
@@ -1293,7 +1428,7 @@
 
       appendAuditLog({
         type: "AUTH",
-        targetSummary: `${nextName} (${currentSession.user.email})`,
+        targetSummary: `${nextName} (${formatDisplayUserId(currentSession.user.email)})`,
         partySummary: `이전 이름: ${prevName || "-"}`,
         detail: `내 정보에서 이름을 '${nextName}'(으)로 변경`,
         processorName: nextName
@@ -1315,7 +1450,7 @@
 
       appendAuditLog({
         type: "AUTH",
-        targetSummary: `${getCurrentActorName()} (${currentSession?.user?.email || ""})`,
+        targetSummary: `${getCurrentActorName()} (${formatDisplayUserId(currentSession?.user?.email)})`,
         partySummary: `대상 회원: ${getCurrentActorName()}`,
         detail: "내 정보에서 비밀번호 변경 완료",
         processorName: getCurrentActorName()
@@ -1326,27 +1461,30 @@
     }
 
     async function requestPasswordReset() {
-      const emailInput = document.getElementById("resetRequestEmail");
-      const targetEmail = normalizeEmail(emailInput?.value || "");
-      if (!targetEmail) return showPopupToast("입력 확인", "비밀번호 초기화를 요청할 이메일을 입력해 주세요.");
+      const reqInput = document.getElementById("resetRequestUserId");
+      const rawId = (reqInput?.value || "").trim();
+      if (!rawId) return showPopupToast("입력 확인", "비밀번호 초기화를 요청할 아이디를 입력해 주세요.");
+
+      const authEmail = toAuthEmailFromUserId(rawId);
+      const displayId = formatDisplayUserId(authEmail);
 
       const map = getPwResetMetaMap();
-      map[targetEmail] = { ...(map[targetEmail] || {}), resetRequested: true, requestedAt: new Date().toISOString() };
+      map[authEmail] = { ...(map[authEmail] || {}), resetRequested: true, requestedAt: new Date().toISOString() };
       savePwResetMetaMap(map);
 
       try {
-        await db.from("users").update({ reset_requested: true }).eq("email", targetEmail);
+        await db.from("users").update({ reset_requested: true }).eq("email", authEmail);
       } catch (_) {}
 
       appendAuditLog({
         type: "AUTH",
-        targetSummary: targetEmail,
-        partySummary: `요청 이메일: ${targetEmail}`,
+        targetSummary: displayId,
+        partySummary: `요청 아이디: ${displayId}`,
         detail: "사용자가 로그인 화면에서 비밀번호 초기화 요청 등록",
-        processorName: targetEmail
+        processorName: displayId
       });
 
-      const msg = `${targetEmail} 계정의 비밀번호 초기화 요청이 접수되었습니다. 관리자 [회원 관리]에서 초기화(123456) 후 로그인해 주세요.`;
+      const msg = `'${displayId}' 계정의 비밀번호 초기화 요청이 접수되었습니다. 관리자 [회원 관리]에서 초기화(123456) 후 로그인해 주세요.`;
       document.getElementById("authMessage").textContent = msg;
       showPopupToast("초기화 요청 접수", msg, { isInfo: true });
     }
@@ -1359,7 +1497,8 @@
       const resetState = getUserResetState(targetUser);
       if (!resetState.resetRequested) return alert("비밀번호 초기화 요청 상태인 계정에만 초기화가 가능합니다.");
 
-      const targetLabel = `${targetUser.name} (${targetUser.email || userId})`;
+      const displayId = formatDisplayUserId(targetUser.email || userId);
+      const targetLabel = `${targetUser.name} (${displayId})`;
       if (!confirm(`${targetLabel} 회원의 비밀번호를 '${DEFAULT_RESET_PASSWORD}'로 초기화하시겠습니까?`)) return;
 
       const { data: fnData, error: fnError } = await db.functions.invoke("reset-user-password", { body: { userId: targetUser.id } });
@@ -1408,7 +1547,7 @@
 
       appendAuditLog({
         type: "AUTH",
-        targetSummary: `${getCurrentActorName()} (${currentSession?.user?.email || ""})`,
+        targetSummary: `${getCurrentActorName()} (${formatDisplayUserId(currentSession?.user?.email)})`,
         partySummary: `대상 회원: ${getCurrentActorName()}`,
         detail: "초기화 후 최초 로그인 비밀번호 1회 변경 완료",
         processorName: getCurrentActorName()
@@ -1860,74 +1999,48 @@
     function showBlockDetail(encoded) {
       const info = JSON.parse(decodeURIComponent(encoded));
       alert(
-        `[${info.floor}] ${info.placeName}\n` +
-        `날짜: ${formatDateWithWeekday(info.date)}\n` +
-        `시간: ${formatTimeRange(info.start, info.end)}\n` +
-        `부서/담당자: ${info.department} / ${info.managerName}\n` +
-        `목적: ${info.purpose}\n` +
+        `[${info.floor}] ${info.placeName}
+` +
+        `날짜: ${formatDateWithWeekday(info.date)}
+` +
+        `시간: ${formatTimeRange(info.start, info.end)}
+` +
+        `부서/담당자: ${info.department} / ${info.managerName}
+` +
+        `목적: ${info.purpose}
+` +
         `상태: ${info.statusLabel}`
       );
     }
 
-    async function signInEmail() {
-      const email = document.getElementById("authEmail").value.trim();
+    async function signInWithId() {
+      const rawUserId = document.getElementById("authUserId").value.trim();
       const password = document.getElementById("authPassword").value;
       const msgEl = document.getElementById("authMessage");
       msgEl.textContent = "";
 
-      if (!email || !password) {
-        const text = "로그인에 실패했습니다. 이메일과 비밀번호를 다시 확인해 주세요.";
+      if (!rawUserId || !password) {
+        const text = "로그인에 실패했습니다. 아이디와 비밀번호를 다시 확인해 주세요.";
         msgEl.textContent = text;
         showPopupToast("로그인 실패", text);
         return;
       }
 
-      const { error } = await db.auth.signInWithPassword({ email, password });
+      const authEmail = toAuthEmailFromUserId(rawUserId);
+      const { error } = await db.auth.signInWithPassword({ email: authEmail, password });
       if (error) {
-        const text = "로그인에 실패했습니다. 이메일과 비밀번호를 다시 확인해 주세요.";
+        const text = "로그인에 실패했습니다. 아이디와 비밀번호를 다시 확인해 주세요.";
         msgEl.textContent = text;
         showPopupToast("로그인 실패", text);
         return;
       }
 
-      persistSavedIdIfEnabled(email);
+      persistSavedIdIfEnabled(rawUserId);
       clearPasswordInputs();
       toggleFindPasswordBox(false);
       activeTabName = "status";
       await refreshSessionState();
       await switchTab("status");
-    }
-
-    async function signUpEmail() {
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
-      const msgEl = document.getElementById("authMessage");
-      msgEl.textContent = "";
-
-      if (!email || !password || password.length < 6) {
-        const text = "이메일과 6자 이상의 비밀번호를 입력해 주세요.";
-        msgEl.textContent = text;
-        showPopupToast("입력 확인", text);
-        return;
-      }
-
-      const { data, error } = await db.auth.signUp({ email, password });
-      if (error) {
-        const text = `회원가입에 실패했습니다: ${error.message}`;
-        msgEl.textContent = text;
-        showPopupToast("회원가입 실패", text);
-        return;
-      }
-
-      persistSavedIdIfEnabled(email);
-      clearPasswordInputs();
-
-      if (data.session) {
-        msgEl.textContent = "회원가입이 완료되었습니다. 이름과 연락처를 등록해 주세요.";
-        await refreshSessionState();
-      } else {
-        msgEl.textContent = "회원가입이 접수되었습니다. 로그인해 주세요.";
-      }
     }
 
     async function logout() {
@@ -1948,39 +2061,6 @@
       await refreshSessionState();
       initSavedIdUI();
       await switchTab("status");
-    }
-
-    async function saveProfile() {
-      const name = document.getElementById("regName").value.trim();
-      const phone = document.getElementById("regPhone").value.trim();
-      if (!name || !phone) return alert("이름과 연락처를 모두 입력해 주세요.");
-
-      const { error } = await db.from("users").upsert({
-        id: currentSession.user.id,
-        email: currentSession.user.email,
-        provider: "email",
-        name,
-        phone,
-        role: "user",
-        status: "pending"
-      });
-      if (error) return alert("등록 오류: " + error.message);
-
-      appendAuditLog({
-        type: "AUTH",
-        targetSummary: `${name} (${currentSession.user.email})`,
-        partySummary: `연락처: ${phone}`,
-        detail: "신규 프로필 등록 및 승인 요청 접수",
-        processorName: name
-      });
-
-      await sendWebPushAlert({
-        targetRoles: ["admin", "manager"],
-        title: "회원 가입승인 요청",
-        body: `${name} (${phone}) 님의 가입승인 요청이 접수되었습니다.`
-      });
-
-      await refreshSessionState();
     }
 
     function applyRoleLabels() {
@@ -2027,8 +2107,11 @@
       await syncOneSignalUserLogin();
 
       if (!profile) {
-        document.getElementById("userInfoText").textContent = session.user.email;
+        document.getElementById("userInfoText").textContent = formatDisplayUserId(session.user.email);
         document.getElementById("profileCard").classList.remove("hidden");
+        document.getElementById("btnBackToLogin").classList.add("hidden");
+        document.getElementById("regCredentialsFields1").classList.add("hidden");
+        document.getElementById("regCredentialsFields2").classList.add("hidden");
         return;
       }
 
@@ -2601,7 +2684,8 @@
         prepared.push({ target, nextStatus, comment });
       }
 
-      if (missingReasonItems.length > 0) return alert(`거부 사유를 입력해 주세요:\n${missingReasonItems.join(", ")}`);
+      if (missingReasonItems.length > 0) return alert(`거부 사유를 입력해 주세요:
+${missingReasonItems.join(", ")}`);
 
       const actorName = getCurrentActorName();
       const newlyApprovedInBatch = [];
@@ -2676,7 +2760,9 @@
 
       await loadAllData();
       if (blockedOverlapMessages.length > 0) {
-        const popupText = `이미 겹치는 승인 일정이 있어 일부 항목이 승인되지 않았습니다.\n${blockedOverlapMessages.join("\n")}`;
+        const popupText = `이미 겹치는 승인 일정이 있어 일부 항목이 승인되지 않았습니다.
+${blockedOverlapMessages.join("
+")}`;
         showPopupToast("승인 불가 (일정 겹침)", popupText);
         alert(popupText);
       } else {
@@ -3487,12 +3573,13 @@
         const accountStatusBadge = resetState.resetRequested
           ? `<span class="badge b-pending">비밀번호 초기화 요청</span>`
           : `<span class="muted">정상</span>`;
+        const displayId = formatDisplayUserId(u.email || "-");
 
         return `
           <tr>
             <td data-label="이름">${u.name}</td>
             <td data-label="연락처">${u.phone}</td>
-            <td data-label="이메일">${u.email || "-"}</td>
+            <td data-label="아이디">${displayId}</td>
             <td data-label="회원 상태" class="td-full">
               <select id="u-status-${u.id}">
                 <option value="pending" ${u.status === "pending" ? "selected" : ""}>가입승인대기</option>
@@ -3527,10 +3614,11 @@
       const { error } = await db.from("users").update({ status, role }).eq("id", id);
       if (error) return alert("권한 반영 실패: " + error.message);
 
+      const displayId = formatDisplayUserId(targetUser?.email || id);
       appendAuditLog({
         type: "AUTH",
-        targetSummary: targetUser ? `${targetUser.name} (${targetUser.email || id})` : id,
-        partySummary: `대상 회원: ${targetUser?.name || id}`,
+        targetSummary: targetUser ? `${targetUser.name} (${displayId})` : displayId,
+        partySummary: `대상 회원: ${targetUser?.name || displayId}`,
         detail: `회원 상태 '${USER_STATUS_LABELS[status] || status}', 권한 '${USER_ROLE_LABELS[role] || role}'으로 변경`,
         processorName: getCurrentActorName()
       });
@@ -3542,7 +3630,8 @@
       if (currentSession && currentSession.user && String(id) === String(currentSession.user.id)) return alert("본인 계정은 삭제할 수 없습니다.");
 
       const targetUser = usersCache.find(u => String(u.id) === String(id));
-      const targetLabel = targetUser ? `${targetUser.name} (${targetUser.email || id})` : id;
+      const displayId = formatDisplayUserId(targetUser?.email || id);
+      const targetLabel = targetUser ? `${targetUser.name} (${displayId})` : displayId;
       if (!confirm(`${targetLabel} 회원을 삭제하시겠습니까?`)) return;
 
       const { error } = await db.from("users").delete().eq("id", id);
@@ -3551,7 +3640,7 @@
       appendAuditLog({
         type: "AUTH",
         targetSummary: targetLabel,
-        partySummary: `대상 회원: ${targetUser?.name || id}`,
+        partySummary: `대상 회원: ${targetUser?.name || displayId}`,
         detail: "회원 프로필 삭제 처리됨",
         processorName: getCurrentActorName()
       });
@@ -3559,19 +3648,19 @@
     }
 
     function bindKeyboardShortcuts() {
-      const emailEl = document.getElementById("authEmail");
+      const idEl = document.getElementById("authUserId");
       const pwEl = document.getElementById("authPassword");
       const loginHandler = (e) => {
         if (e.key === "Enter" && !e.isComposing) {
           e.preventDefault();
-          signInEmail();
+          signInWithId();
         }
       };
-      if (emailEl) {
-        emailEl.addEventListener("keydown", loginHandler);
-        emailEl.addEventListener("input", () => {
+      if (idEl) {
+        idEl.addEventListener("keydown", loginHandler);
+        idEl.addEventListener("input", () => {
           const radio = document.getElementById("saveIdRadio");
-          if (radio && radio.checked) localStorage.setItem(STORAGE_KEYS.savedLoginEmail, emailEl.value.trim());
+          if (radio && radio.checked) localStorage.setItem(STORAGE_KEYS.savedLoginUserId, idEl.value.trim());
         });
       }
       if (pwEl) pwEl.addEventListener("keydown", loginHandler);
