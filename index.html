@@ -1013,6 +1013,7 @@
     let placesCache = [];
     let reservationsCache = [];
     let usersCache = [];
+    let remoteAuditLogsCache = [];
     let registrationModeActive = false;
 
     function isMobileViewport() {
@@ -1511,14 +1512,49 @@
       const logs = loadJsonStorage(STORAGE_KEYS.auditLogs, []);
       const nowIso = new Date().toISOString();
       const actor = (entry && entry.processorName) ? entry.processorName : getCurrentActorName();
-      logs.unshift({
+      const logItem = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
         serverTimestamp: nowIso,
         processorName: actor,
         actorRole: currentProfile ? currentProfile.role : "system",
         ...entry
-      });
+      };
+      logs.unshift(logItem);
       saveJsonStorage(STORAGE_KEYS.auditLogs, logs.slice(0, 1000));
+
+      try {
+        db.from("audit_logs").insert({
+          log_type: logItem.type,
+          target_summary: logItem.targetSummary || "-",
+          party_summary: logItem.partySummary || "-",
+          detail: logItem.detail || "-",
+          processor_name: logItem.processorName || "-",
+          actor_role: logItem.actorRole || "system",
+          created_at: nowIso
+        }).then(() => {}).catch(() => {});
+      } catch (_) {}
+    }
+
+    async function loadRemoteAuditLogs() {
+      try {
+        const { data, error } = await db
+          .from("audit_logs")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (!error && Array.isArray(data)) {
+          remoteAuditLogsCache = data.map(row => ({
+            id: `remote_${row.id}`,
+            serverTimestamp: row.created_at,
+            type: row.log_type || "DECISION",
+            targetSummary: row.target_summary || "-",
+            partySummary: row.party_summary || "-",
+            detail: row.detail || "-",
+            processorName: row.processor_name || "-",
+            actorRole: row.actor_role || "system"
+          }));
+        }
+      } catch (_) {}
     }
 
     function formatServerDateTime(isoStr) {
@@ -1990,12 +2026,35 @@
       saveJsonStorage(STORAGE_KEYS.pendingRegistrations, filtered);
     }
 
-    function mergeUsersWithLocalPending(dbUsers) {
+    function syncLocalPendingRegistrationsWithDb(dbUsers) {
       const localPending = loadJsonStorage(STORAGE_KEYS.pendingRegistrations, []);
+      if (!localPending.length) return [];
+      const dbById = new Map();
+      (dbUsers || []).forEach(u => {
+        const uid = normalizeUserId(extractDisplayId(u));
+        if (uid) dbById.set(uid, u);
+      });
+
+      const remainingPending = [];
+      for (const lp of localPending) {
+        const lid = normalizeUserId(lp.user_id);
+        if (!lid) continue;
+        const dbMatch = dbById.get(lid);
+        if (dbMatch && !String(dbMatch.id).startsWith("pending_")) {
+          continue;
+        }
+        remainingPending.push(lp);
+      }
+      saveJsonStorage(STORAGE_KEYS.pendingRegistrations, remainingPending);
+      return remainingPending;
+    }
+
+    function mergeUsersWithLocalPending(dbUsers) {
+      const remainingPending = syncLocalPendingRegistrationsWithDb(dbUsers);
       const merged = Array.isArray(dbUsers) ? [...dbUsers] : [];
       const existingIds = new Set(merged.map(u => normalizeUserId(extractDisplayId(u))));
 
-      for (const lp of localPending) {
+      for (const lp of remainingPending) {
         const lid = normalizeUserId(lp.user_id);
         if (!lid || existingIds.has(lid)) continue;
         merged.unshift({
@@ -2108,6 +2167,17 @@
       if (submitBtnEl) submitBtnEl.textContent = isManagerOrAdmin ? "예약 입력 제출" : "예약 신청 제출";
     }
 
+    async function fetchLatestUserProfile(userObj) {
+      if (!userObj) return null;
+      const { data: byId } = await db.from("users").select("*").eq("id", userObj.id).maybeSingle();
+      if (byId) return byId;
+      if (userObj.email) {
+        const { data: byEmail } = await db.from("users").select("*").eq("email", userObj.email).maybeSingle();
+        if (byEmail) return byEmail;
+      }
+      return null;
+    }
+
     async function refreshSessionState() {
       const { data: { session } } = await db.auth.getSession();
       currentSession = session;
@@ -2135,7 +2205,7 @@
 
       document.getElementById("btnMyInfo").classList.remove("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
-      const { data: profile } = await db.from("users").select("*").eq("id", session.user.id).maybeSingle();
+      const profile = await fetchLatestUserProfile(session.user);
       currentProfile = profile;
 
       if (!profile) {
@@ -2212,15 +2282,16 @@
       }
       if ((tabName === "places" && !placesHasUnsavedChanges && isManagerOrAdminRole()) ||
           (tabName === "users" && isManagerOrAdminRole()) ||
-          (tabName === "manage" && isManagerOrAdminRole())) {
+          (tabName === "manage" && isManagerOrAdminRole()) ||
+          (tabName === "logs" && isManagerOrAdminRole())) {
         await loadAllData();
       }
       if (tabName === "logs") renderAuditLogs();
       renderNotificationIndicators();
     }
 
-    function toggleBatchSection(scope) {
-      batchCollapsed[scope] = !batchCollapsed[scope];
+    function toggleBatchSection(scope, forceCollapsed = null) {
+      batchCollapsed[scope] = forceCollapsed !== null ? Boolean(forceCollapsed) : !batchCollapsed[scope];
       document.getElementById("manageBatchSectionBody").classList.toggle("hidden", batchCollapsed[scope]);
       document.getElementById("btnToggleManageBatch").textContent = batchCollapsed[scope] ? "펼치기" : "접기";
     }
@@ -2247,15 +2318,25 @@
       renderMyReservations();
 
       if (isManagerOrAdminRole()) {
+        const { data: users } = await db.from("users").select("*").order("created_at", { ascending: true });
+        usersCache = mergeUsersWithLocalPending(users || []);
+        if (currentSession?.user) {
+          const freshMe = usersCache.find(u => String(u.id) === String(currentSession.user.id));
+          if (freshMe) {
+            currentProfile = freshMe;
+            const roleLabel = USER_ROLE_LABELS[freshMe.role] || freshMe.role;
+            const statusLabel = USER_STATUS_LABELS[freshMe.status] || freshMe.status;
+            document.getElementById("userInfoText").textContent = `${freshMe.name} (${roleLabel} / ${statusLabel})`;
+          }
+        }
+        await loadRemoteAuditLogs();
+
         renderManageReservations();
         renderApprovedReservations();
         renderManageBatchGroups();
         renderAdminPlaces();
-        renderAuditLogs();
-
-        const { data: users } = await db.from("users").select("*").order("created_at", { ascending: true });
-        usersCache = mergeUsersWithLocalPending(users || []);
         renderAdminUsers();
+        renderAuditLogs();
       }
 
       if (activeTabName === "my") markCurrentUserDecisionsAsSeen();
@@ -2446,7 +2527,7 @@
       );
     }
 
-    function findApprovedConflictForItem(targetItem, newlyApprovedList = []) {
+    function findApprovedConflictForItem(targetItem, candidateApproveList = []) {
       if (!targetItem) return null;
       const startStr = normalizeHhmmss(targetItem.start_time);
       const endStr = normalizeHhmmss(targetItem.end_time);
@@ -2460,7 +2541,7 @@
       );
       if (existingApproved) return existingApproved;
 
-      return newlyApprovedList.find(r =>
+      return candidateApproveList.find(r =>
         String(r.id) !== String(targetItem.id) &&
         Number(r.place_id) === Number(targetItem.place_id) &&
         r.use_date === targetItem.use_date &&
@@ -2745,18 +2826,25 @@
       if (missingReasonItems.length > 0) return alert(`거부 사유를 입력해 주세요:\n${missingReasonItems.join(", ")}`);
 
       const actorName = getCurrentActorName();
-      const newlyApprovedInBatch = [];
+      const approveCandidates = prepared.filter(p => p.nextStatus === "approved").map(p => p.target);
       const blockedOverlapItems = [];
+      const blockedIdSet = new Set();
+
+      for (const { target, nextStatus } of prepared) {
+        if (nextStatus !== "approved") continue;
+        const conflict = findApprovedConflictForItem(target, approveCandidates);
+        if (conflict) {
+          blockedIdSet.add(String(target.id));
+          const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
+          blockedOverlapItems.push(`${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} (${placeText} · ${target.department}/${target.manager_name})`);
+        }
+      }
 
       for (const { target, nextStatus, comment } of prepared) {
-        const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
-        if (nextStatus === "approved") {
-          const conflict = findApprovedConflictForItem(target, newlyApprovedInBatch);
-          if (conflict) {
-            blockedOverlapItems.push(`${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} (${placeText} · ${target.department}/${target.manager_name})`);
-            continue;
-          }
+        if (nextStatus === "approved" && blockedIdSet.has(String(target.id))) {
+          continue;
         }
+        const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
 
         const { error } = await db.from("reservations").update({
           status: nextStatus,
@@ -2765,7 +2853,6 @@
         }).eq("id", target.id);
 
         if (error) return alert("처리 중 오류: " + error.message);
-        if (nextStatus === "approved") newlyApprovedInBatch.push(target);
         pendingDecisionChoice.delete(String(target.id));
 
         appendAuditLog({
@@ -2798,7 +2885,7 @@
 
       await loadAllData();
       if (blockedOverlapItems.length > 0) {
-        const popupText = `중복된 예약 일정이 있어 해당 요청건들이 승인대기 상태로 유지됩니다.\n${blockedOverlapItems.join("\n")}`;
+        const popupText = `중복된 예약 일정이 있어 겹치는 모든 요청건이 승인대기 상태로 유지됩니다.\n${blockedOverlapItems.join("\n")}`;
         showPopupToast("일정 겹침 (승인대기 유지)", popupText);
         alert(popupText);
       } else {
@@ -3165,16 +3252,18 @@
     async function cancelMyReservation(id) {
       if (!confirm("이 예약을 취소하시겠습니까?")) return;
       const target = reservationsCache.find(r => String(r.id) === String(id));
+      const prevStatus = target ? target.status : "pending";
       const { error } = await db.from("reservations").update({ status: "canceled" }).eq("id", id);
       if (error) return alert("취소 실패: " + error.message);
 
       if (target) {
         const placeText = target.places ? `[${target.places.floor}] ${target.places.name}` : `장소 #${target.place_id}`;
+        const prevLabel = prevStatus === "approved" ? "승인된 예약을 사용자가 직접 취소" : "승인대기 예약을 사용자가 직접 취소";
         appendAuditLog({
           type: "CANCEL",
           targetSummary: `${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} · ${placeText}`,
-          partySummary: `${target.department} / 담당: ${target.manager_name}`,
-          detail: "사용자가 예약 취소 (상태: 취소됨)",
+          partySummary: `${target.department} / 담당: ${target.manager_name} / 신청자: ${getCurrentActorName()}`,
+          detail: `${prevLabel} (목적: ${target.purpose} · 상태: 취소됨)`,
           processorName: getCurrentActorName()
         });
       }
@@ -3243,11 +3332,27 @@
         batch_group_id: batchId
       }));
 
-      const { error } = await db.from("reservations").insert(rows);
+      const { data: insertedRows, error } = await db.from("reservations").insert(rows).select("*, places(floor, name, color_code)");
       if (error) return alert("일괄 등록 실패: " + error.message);
 
       const placeObj = placesCache.find(p => p.id === placeId);
       const placeLabel = placeObj ? `[${placeObj.floor}] ${placeObj.name}` : `장소 #${placeId}`;
+
+      const optimisticRows = (Array.isArray(insertedRows) && insertedRows.length > 0)
+        ? insertedRows
+        : rows.map((r, i) => ({
+            ...r,
+            id: `batch_local_${batchId}_${i}`,
+            places: placeObj ? { floor: placeObj.floor, name: placeObj.name, color_code: placeObj.color_code } : null
+          }));
+      reservationsCache = [...reservationsCache, ...optimisticRows].sort((a, b) =>
+        (a.use_date || "").localeCompare(b.use_date || "") || (a.start_time || "").localeCompare(b.start_time || "")
+      );
+
+      toggleBatchSection("manage", false);
+      renderManageBatchGroups();
+      renderPlacesStatus();
+
       appendAuditLog({
         type: "BATCH",
         targetSummary: `${startDate} ~ ${endDate} (${rows.length}회) · ${placeLabel}`,
@@ -3273,12 +3378,14 @@
 
     function buildCombinedLogs() {
       const storedLogs = loadJsonStorage(STORAGE_KEYS.auditLogs, []);
-      const seenIds = new Set();
+      const combined = [...storedLogs, ...remoteAuditLogsCache];
+      const seenKeys = new Set();
       const deduped = [];
-      for (const item of storedLogs) {
-        const key = item.id || `${item.serverTimestamp}-${item.detail}`;
-        if (seenIds.has(key)) continue;
-        seenIds.add(key);
+      for (const item of combined) {
+        const secKey = (item.serverTimestamp || "").slice(0, 19);
+        const key = `${secKey}|${item.type || ""}|${item.targetSummary || ""}|${item.detail || ""}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
         deduped.push({ ...item, processorName: item.processorName || item.actorName || "-" });
       }
       deduped.sort((a, b) => (b.serverTimestamp || "").localeCompare(a.serverTimestamp || ""));
