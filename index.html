@@ -720,6 +720,7 @@
                 <th>시간</th>
                 <th>장소</th>
                 <th>소속부서/담당자</th>
+                <th>신청자(입력자)</th>
                 <th>목적</th>
                 <th>상태</th>
                 <th>메모</th>
@@ -752,6 +753,7 @@
                   <th>시간</th>
                   <th>장소</th>
                   <th>소속부서/담당자</th>
+                  <th>신청자(입력자)</th>
                   <th>목적</th>
                   <th>상태</th>
                   <th>관리</th>
@@ -2980,6 +2982,7 @@
       document.getElementById("approvedReservationsBody").innerHTML = rows.map(r => {
         const key = String(r.id);
         const checked = selectedApprovedIds.has(key) ? "checked" : "";
+        const applicantDisplay = resolveApplicantDisplayName(r);
         return `
           <tr>
             <td data-label="선택"><input type="checkbox" ${checked} onchange="toggleApprovedRowSelect('${r.id}')" style="width:18px; height:18px;" /></td>
@@ -2987,6 +2990,7 @@
             <td data-label="시간">${formatTimeRange(r.start_time, r.end_time)}</td>
             <td data-label="장소">${r.places ? `[${r.places.floor}] ${r.places.name}` : r.place_id}</td>
             <td data-label="소속부서/담당자">${r.department} / ${r.manager_name}</td>
+            <td data-label="신청자(입력자)">${applicantDisplay}</td>
             <td data-label="목적">${r.purpose}</td>
             <td data-label="상태">${statusBadge(r.status, r)}</td>
             <td data-label="메모">${r.admin_comment || "-"}</td>
@@ -2998,7 +3002,7 @@
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="9" class="muted">표시할 예약 승인 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="10" class="muted">표시할 예약 승인 내역이 없습니다.</td></tr>`;
       updateApprovedSelectedInfo();
     }
 
@@ -3171,6 +3175,7 @@
       document.getElementById("manageBatchBody").innerHTML = groups.map(g => {
         const placeText = g.first.places ? `[${g.first.places.floor}] ${g.first.places.name}` : g.first.place_id;
         const checked = selectedBatchGroupIds.has(String(g.groupId)) ? "checked" : "";
+        const applicantDisplay = resolveApplicantDisplayName(g.first);
         return `
           <tr>
             <td data-label="선택"><input type="checkbox" ${checked} onchange="toggleBatchGroupSelect('${g.groupId}')" style="width:18px; height:18px;" /></td>
@@ -3178,6 +3183,7 @@
             <td data-label="시간">${formatTimeRange(g.first.start_time, g.first.end_time)}</td>
             <td data-label="장소">${placeText}</td>
             <td data-label="소속부서/담당자">${g.first.department} / ${g.first.manager_name}</td>
+            <td data-label="신청자(입력자)">${applicantDisplay}</td>
             <td data-label="목적">${g.first.purpose}</td>
             <td data-label="상태">${statusBadge(g.first.status, g.first)}</td>
             <td data-label="관리" class="td-full">
@@ -3188,7 +3194,7 @@
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="8" class="muted">등록된 일괄 일정 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="9" class="muted">등록된 일괄 일정 내역이 없습니다.</td></tr>`;
     }
 
     function openBatchEditModal(groupId) {
@@ -3396,7 +3402,7 @@
         type: "BATCH",
         targetSummary: `${startDate} ~ ${endDate} (${rows.length}회) · ${placeLabel}`,
         partySummary: `${dept} / 담당: ${managerName}`,
-        detail: `일괄등록 생성 (${formatTimeRange(startTime, end_time)}, 목적: ${purpose})`,
+        detail: `일괄등록 생성 (${formatTimeRange(startTime, endTime)}, 목적: ${purpose})`,
         processorName: getCurrentActorName()
       });
 
