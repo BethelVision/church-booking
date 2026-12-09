@@ -983,6 +983,7 @@
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     let oneSignalReady = false;
     let isPushSubscribed = false;
+    let oneSignalInitError = "";
 
     function isOneSignalConfigured() {
       return Boolean(
@@ -1002,9 +1003,12 @@
         try {
           await OneSignal.init({
             appId: ONESIGNAL_APP_ID.trim(),
+            serviceWorkerParam: { scope: "./" },
+            serviceWorkerPath: "./OneSignalSDKWorker.js",
             allowLocalhostAsSecureOrigin: true
           });
           oneSignalReady = true;
+          oneSignalInitError = "";
           await refreshPushSubscriptionState();
           await syncOneSignalExternalId();
 
@@ -1015,6 +1019,7 @@
           }
         } catch (err) {
           console.error("OneSignal init error:", err);
+          oneSignalInitError = err && err.message ? err.message : String(err);
           updatePushButtonUI();
         }
       });
@@ -1082,7 +1087,10 @@
         return;
       }
       if (!oneSignalReady || !window.OneSignal) {
-        showPopupToast("초기화 중", "알림 서비스를 준비 중입니다. 잠시 후 다시 눌러 주세요.", { isInfo: true });
+        const reason = oneSignalInitError
+          ? `초기화 실패 원인: ${oneSignalInitError}`
+          : "외부 알림 스크립트(cdn.onesignal.com)가 아직 로드되지 않았습니다. 와이파이/데이터 상태를 확인하고 새로고침 후 다시 눌러 주세요.";
+        showPopupToast("알림 초기화 확인", reason);
         return;
       }
 
@@ -2884,7 +2892,7 @@
       const mineSingle = getMySingleRows();
       if (!mineSingle.length) return alert("삭제할 내 예약 내역이 없습니다.");
       if (!confirm(`내 예약 내역 ${mineSingle.length}건을 모두 삭제하시겠습니까?`)) return;
-      mineSingle.forEach(r => hidden.add(String(r.id)));
+      mineSingle.forEach(r => hidden.add(String(r)));
       saveJsonStorage(STORAGE_KEYS.userHiddenIds, Array.from(hidden));
       selectedMyIds.clear();
       renderMyReservations();
