@@ -1003,8 +1003,9 @@
         try {
           await OneSignal.init({
             appId: ONESIGNAL_APP_ID.trim(),
+            serviceWorkerParam: { scope: "/church-booking/" },
             serviceWorkerPath: "church-booking/OneSignalSDKWorker.js",
-            serviceWorkerUpdaterPath: "church-booking/OneSignalSDKUpdaterWorker.js",
+            serviceWorkerUpdaterPath: "church-booking/OneSignalSDKWorker.js",
             allowLocalhostAsSecureOrigin: true
           });
 
