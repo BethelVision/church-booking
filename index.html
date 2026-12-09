@@ -1008,7 +1008,6 @@
             serviceWorkerUpdaterPath: "church-booking/OneSignalSDKWorker.js",
             allowLocalhostAsSecureOrigin: true
           });
-
           oneSignalReady = true;
           oneSignalInitError = "";
           await refreshPushSubscriptionState();
@@ -1081,6 +1080,45 @@
       try {
         await window.OneSignal.logout();
       } catch (_) {}
+    }
+
+    function resolveExternalIdsByUserIds(userIds) {
+      const targetSet = new Set((userIds || []).map(String).filter(Boolean));
+      const ids = [];
+      for (const uid of targetSet) {
+        const matched = usersCache.find(u => String(u.id) === uid);
+        const loginId = matched ? normalizeUserId(extractDisplayId(matched)) : "";
+        ids.push(loginId || uid);
+      }
+      return Array.from(new Set(ids.filter(Boolean)));
+    }
+
+    function getAdminAndManagerExternalIds() {
+      const staffUsers = usersCache.filter(
+        u => u.status === "approved" && (u.role === "admin" || u.role === "manager")
+      );
+      const ids = staffUsers.map(u => {
+        const loginId = normalizeUserId(extractDisplayId(u));
+        return loginId || String(u.id);
+      });
+      return Array.from(new Set(ids.filter(Boolean)));
+    }
+
+    async function sendPushNotification({ externalIds = [], title = "", body = "", url = "" }) {
+      const ids = Array.from(new Set((externalIds || []).map(String).filter(Boolean)));
+      if (!ids.length || !title || !body) return;
+      try {
+        const { data, error } = await db.functions.invoke("send-push-alert", {
+          body: { externalIds: ids, title, body, url }
+        });
+        if (error) {
+          console.error("send-push-alert invoke error:", error);
+        } else if (data && data.ok === false) {
+          console.error("send-push-alert response error:", data);
+        }
+      } catch (err) {
+        console.error("send-push-alert unexpected error:", err);
+      }
     }
 
     async function togglePushSubscription() {
@@ -2803,6 +2841,16 @@
           processorName: applicantName
         });
 
+        const adminExternalIds = getAdminAndManagerExternalIds();
+        if (adminExternalIds.length > 0) {
+          await sendPushNotification({
+            externalIds: adminExternalIds,
+            title: "새 장소 예약 신청",
+            body: `${formatDateWithWeekday(payload.use_date)} ${formatTimeRange(payload.start_time, payload.end_time)} · ${placeLabel} (${payload.department}/${payload.manager_name})`,
+            url: "https://bethelvision.github.io/church-booking/"
+          });
+        }
+
         document.getElementById("resPurpose").value = "";
         resetReserveTimeState();
         await loadAllData();
@@ -3049,6 +3097,17 @@
           detail: `${nextStatus === "approved" ? "승인" : "거부"} 처리${comment ? ` · 메모: ${comment}` : ""}`,
           processorName: actorName
         });
+
+        const applicantExternalIds = resolveExternalIdsByUserIds([target.user_id]);
+        if (applicantExternalIds.length > 0) {
+          const decisionText = nextStatus === "approved" ? "승인" : "거부";
+          await sendPushNotification({
+            externalIds: applicantExternalIds,
+            title: `장소 예약 ${decisionText}`,
+            body: `${formatDateWithWeekday(target.use_date)} ${formatTimeRange(target.start_time, target.end_time)} · ${placeText} 예약이 ${decisionText}되었습니다.${comment ? ` (사유/메모: ${comment})` : ""}`,
+            url: "https://bethelvision.github.io/church-booking/"
+          });
+        }
       }
 
       if (stagedRequestDeleteIds.size > 0) {
