@@ -680,6 +680,7 @@
                 <th>시간</th>
                 <th>장소</th>
                 <th>소속부서/담당자</th>
+                <th>신청자(입력자)</th>
                 <th>목적</th>
                 <th>상태</th>
                 <th>사유/조정메모</th>
@@ -978,7 +979,6 @@
     const DEFAULT_RESET_PASSWORD = "123456";
     const START_HOUR = 6;
     const END_HOUR = 24;
-    const HOUR_HEIGHT = 52;
     const WEEKDAY_LABELS = ["주일", "월", "화", "수", "목", "금", "토"];
     const FALLBACK_4_COLORS = ["#2563EB", "#059669", "#D97706", "#7C3AED"];
     const MINUTE_OPTIONS = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
@@ -1018,6 +1018,15 @@
 
     function isMobileViewport() {
       return Boolean(window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+    }
+
+    function getCurrentHourHeight() {
+      const sampleSlot = document.querySelector("#timetableViewContainer .tt-time-slot");
+      if (sampleSlot) {
+        const rectH = sampleSlot.getBoundingClientRect().height;
+        if (rectH > 0) return rectH;
+      }
+      return isMobileViewport() ? 46 : 52;
     }
 
     let statusViewMode = isMobileViewport() ? "cards" : "timetable";
@@ -1067,6 +1076,30 @@
       }
       if (typeof userOrEmail === "string" && userOrEmail.trim()) {
         return normalizeUserId(userOrEmail);
+      }
+      return "-";
+    }
+
+    function resolveApplicantDisplayName(row) {
+      if (!row) return "-";
+      if (row.applicant_name && String(row.applicant_name).trim()) {
+        return String(row.applicant_name).trim();
+      }
+      if (row.users && row.users.name && String(row.users.name).trim()) {
+        return String(row.users.name).trim();
+      }
+      if (row.user_id) {
+        const matchedUser = usersCache.find(u => String(u.id) === String(row.user_id));
+        if (matchedUser) {
+          const uname = (matchedUser.name || "").trim();
+          const uid = extractDisplayId(matchedUser);
+          if (uname && uid && uid !== "-") return `${uname} (${uid})`;
+          if (uname) return uname;
+          if (uid && uid !== "-") return uid;
+        }
+        if (currentSession?.user && String(currentSession.user.id) === String(row.user_id)) {
+          return getCurrentActorName();
+        }
       }
       return "-";
     }
@@ -2313,10 +2346,6 @@
         mgrDeletedSet.has(String(r.id)) ? { ...r, status: "admin_deleted" } : r
       );
 
-      renderPlaceSelects();
-      renderPlacesStatus(selectedDate);
-      renderMyReservations();
-
       if (isManagerOrAdminRole()) {
         const { data: users } = await db.from("users").select("*").order("created_at", { ascending: true });
         usersCache = mergeUsersWithLocalPending(users || []);
@@ -2330,7 +2359,13 @@
           }
         }
         await loadRemoteAuditLogs();
+      }
 
+      renderPlaceSelects();
+      renderPlacesStatus(selectedDate);
+      renderMyReservations();
+
+      if (isManagerOrAdminRole()) {
         renderManageReservations();
         renderApprovedReservations();
         renderManageBatchGroups();
@@ -2370,10 +2405,11 @@
         return;
       }
 
+      const hourHeight = getCurrentHourHeight();
       const favSet = getFavoritePlaceSet();
       const hours = [];
       for (let h = START_HOUR; h <= END_HOUR; h++) hours.push(h);
-      const totalBodyHeight = hours.length * HOUR_HEIGHT;
+      const totalBodyHeight = hours.length * hourHeight;
       const gridStartMin = START_HOUR * 60;
       const gridEndMin = (END_HOUR + 1) * 60;
       const timeColWidth = clockMode === 12 ? "74px" : "58px";
@@ -2397,7 +2433,7 @@
 
       const timeColHtml = `
         <div class="tt-time-col" style="height:${totalBodyHeight}px;">
-          ${hours.map(h => `<div class="tt-time-slot">${formatHourLabel(h)}</div>`).join("")}
+          ${hours.map(h => `<div class="tt-time-slot" style="height:${hourHeight}px;">${formatHourLabel(h)}</div>`).join("")}
         </div>
       `;
 
@@ -2415,8 +2451,8 @@
           const eMin = Math.min(timeToMinutes(r.end_time), gridEndMin);
           if (eMin <= gridStartMin || sMin >= gridEndMin || eMin <= sMin) return "";
 
-          const topPx = ((sMin - gridStartMin) / 60) * HOUR_HEIGHT;
-          const rawHeightPx = ((eMin - sMin) / 60) * HOUR_HEIGHT;
+          const topPx = ((sMin - gridStartMin) / 60) * hourHeight;
+          const rawHeightPx = ((eMin - sMin) / 60) * hourHeight;
           const heightPx = Math.max(rawHeightPx - 2, 22);
 
           const forbidden = new Set();
@@ -2455,7 +2491,8 @@
 
         colBlockColors.set(colIdx, currentColColors);
         if (currentColColors.length > 0) prevColLastColor = currentColColors[currentColColors.length - 1];
-        return `<div class="tt-day-col" style="height:${totalBodyHeight}px;">${blocksHtml}</div>`;
+        const bgGrid = `repeating-linear-gradient(to bottom, transparent, transparent ${hourHeight - 1}px, #f2f4f7 ${hourHeight - 1}px, #f2f4f7 ${hourHeight}px)`;
+        return `<div class="tt-day-col" style="height:${totalBodyHeight}px; background-image:${bgGrid};">${blocksHtml}</div>`;
       }).join("");
 
       wrap.innerHTML = `<div class="timetable-grid" style="grid-template-columns:${colTemplate};">${headerCells}${timeColHtml}${placeColsHtml}</div>`;
@@ -2782,12 +2819,14 @@
         const chosen = pendingDecisionChoice.get(key) || "";
         const isStagedDel = stagedRequestDeleteIds.has(key);
         const isCanceled = r.status === "canceled";
+        const applicantDisplay = resolveApplicantDisplayName(r);
         return `
           <tr class="${isStagedDel ? "staged-delete" : ""}">
             <td data-label="날짜">${formatDateWithWeekday(r.use_date)}</td>
             <td data-label="시간">${formatTimeRange(r.start_time, r.end_time)}</td>
             <td data-label="장소">${r.places ? `[${r.places.floor}] ${r.places.name}` : r.place_id}</td>
             <td data-label="소속부서/담당자">${r.department} / ${r.manager_name}</td>
+            <td data-label="신청자(입력자)">${applicantDisplay}</td>
             <td data-label="목적">${r.purpose}</td>
             <td data-label="상태">${statusBadge(r.status, r)}${isStagedDel ? ` <span class="badge b-rejected">삭제대기</span>` : ""}</td>
             <td data-label="사유/조정메모" class="td-full"><input type="text" id="comment-${r.id}" value="${r.admin_comment || ""}" ${isCanceled ? "disabled" : ""} placeholder="거부/조정메모 입력" /></td>
@@ -2802,7 +2841,7 @@
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="9" class="muted">표시할 예약 승인 요청 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="10" class="muted">표시할 예약 승인 요청 내역이 없습니다.</td></tr>`;
       updateSelectedDecisionSummary();
     }
 
@@ -3862,6 +3901,12 @@
         });
       }
       if (pwEl) pwEl.addEventListener("keydown", loginHandler);
+
+      window.addEventListener("resize", () => {
+        if (currentSession && currentProfile && currentProfile.status === "approved" && activeTabName === "status") {
+          renderPlacesStatus();
+        }
+      });
 
       window.addEventListener("beforeunload", (e) => {
         if (activeTabName === "places" && placesHasUnsavedChanges) {
