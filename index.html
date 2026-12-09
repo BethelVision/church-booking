@@ -1003,8 +1003,8 @@
         try {
           await OneSignal.init({
             appId: ONESIGNAL_APP_ID.trim(),
-            serviceWorkerPath: "OneSignalSDKWorker.js",
-            serviceWorkerUpdaterPath: "OneSignalSDKUpdaterWorker.js",
+            serviceWorkerPath: "./OneSignalSDKWorker.js",
+            serviceWorkerUpdaterPath: "./OneSignalSDKUpdaterWorker.js",
             allowLocalhostAsSecureOrigin: true
           });
 
