@@ -1104,22 +1104,19 @@
       return Array.from(new Set(ids.filter(Boolean)));
     }
 
-    async function sendPushNotification({ externalIds = [], title = "", body = "", url = "" }) {
+    async function sendPushNotification({ externalIds = [], notifyAdmins = false, title = "", body = "", url = "" }) {
       const ids = Array.from(new Set((externalIds || []).map(String).filter(Boolean)));
-      if (!ids.length || !title || !body) return;
+      if ((!ids.length && !notifyAdmins) || !title || !body) return;
       try {
         const { data, error } = await db.functions.invoke("send-push-alert", {
-          body: { externalIds: ids, title, body, url }
+          body: { externalIds: ids, notifyAdmins, title, body, url }
         });
-        if (error) {
-          console.error("send-push-alert invoke error:", error);
-        } else if (data && data.ok === false) {
-          console.error("send-push-alert response error:", data);
-        }
+        console.log("send-push-alert result:", data, error);
       } catch (err) {
         console.error("send-push-alert unexpected error:", err);
       }
     }
+
 
     async function togglePushSubscription() {
       if (!isOneSignalConfigured()) {
@@ -2841,15 +2838,13 @@
           processorName: applicantName
         });
 
-        const adminExternalIds = getAdminAndManagerExternalIds();
-        if (adminExternalIds.length > 0) {
-          await sendPushNotification({
-            externalIds: adminExternalIds,
-            title: "새 장소 예약 신청",
-            body: `${formatDateWithWeekday(payload.use_date)} ${formatTimeRange(payload.start_time, payload.end_time)} · ${placeLabel} (${payload.department}/${payload.manager_name})`,
-            url: "https://bethelvision.github.io/church-booking/"
-          });
-        }
+        await sendPushNotification({
+          notifyAdmins: true,
+          title: "새 장소 예약 신청",
+          body: `${formatDateWithWeekday(payload.use_date)} ${formatTimeRange(payload.start_time, payload.end_time)} · ${placeLabel} (${payload.department}/${payload.manager_name})`,
+          url: "https://bethelvision.github.io/church-booking/"
+        });
+
 
         document.getElementById("resPurpose").value = "";
         resetReserveTimeState();
