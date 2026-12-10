@@ -2921,27 +2921,43 @@
       renderMyReservations();
     }
 
-    function deleteSelectedMyReservations() {
-      if (!selectedMyIds.size) return alert("삭제할 내 예약 내역을 먼저 선택해 주세요.");
-      const ids = Array.from(selectedMyIds);
-      if (!confirm(`선택한 내 예약 내역 ${ids.length}건을 삭제하시겠습니까?`)) return;
-      const hidden = new Set(loadJsonStorage(STORAGE_KEYS.userHiddenIds, []));
-      ids.forEach(id => hidden.add(String(id)));
-      saveJsonStorage(STORAGE_KEYS.userHiddenIds, Array.from(hidden));
-      selectedMyIds.clear();
-      renderMyReservations();
-    }
+    function getReservationId(item) {
+  if (!item) return "";
+  if (typeof item === "string" || typeof item === "number") return String(item);
+  return String(item.id ?? item.reservation_id ?? item.uuid ?? "");
+}
 
-    function deleteAllMyReservations() {
-      const hidden = new Set(loadJsonStorage(STORAGE_KEYS.userHiddenIds, []));
-      const mineSingle = getMySingleRows();
-      if (!mineSingle.length) return alert("삭제할 내 예약 내역이 없습니다.");
-      if (!confirm(`내 예약 내역 ${mineSingle.length}건을 모두 삭제하시겠습니까?`)) return;
-      mineSingle.forEach(r => hidden.add(String(r)));
-      saveJsonStorage(STORAGE_KEYS.userHiddenIds, Array.from(hidden));
-      selectedMyIds.clear();
-      renderMyReservations();
-    }
+function deleteSelectedMyReservations() {
+  if (!selectedMyIds.size) return alert("삭제할 내 예약 내역을 먼저 선택해 주세요.");
+  const ids = Array.from(selectedMyIds).map(getReservationId).filter(Boolean);
+  if (!ids.length) return alert("선택한 항목의 ID를 확인할 수 없습니다.");
+  if (!confirm(`선택한 내 예약 내역 ${ids.length}건을 삭제하시겠습니까?`)) return;
+
+  const hidden = new Set(loadJsonStorage(STORAGE_KEYS.userHiddenIds, []).map(String));
+  ids.forEach(id => hidden.add(id));
+  saveJsonStorage(STORAGE_KEYS.userHiddenIds, Array.from(hidden));
+  selectedMyIds.clear();
+
+  if (typeof renderMyReservations === "function") {
+    renderMyReservations();
+  }
+}
+
+function deleteAllMyReservations() {
+  const mineSingle = typeof getMySingleRows === "function" ? getMySingleRows() : [];
+  const ids = mineSingle.map(getReservationId).filter(Boolean);
+  if (!ids.length) return alert("삭제할 내 예약 내역이 없습니다.");
+  if (!confirm(`내 예약 내역 ${ids.length}건을 모두 삭제하시겠습니까?`)) return;
+
+  const hidden = new Set(loadJsonStorage(STORAGE_KEYS.userHiddenIds, []).map(String));
+  ids.forEach(id => hidden.add(id));
+  saveJsonStorage(STORAGE_KEYS.userHiddenIds, Array.from(hidden));
+  selectedMyIds.clear();
+
+  if (typeof renderMyReservations === "function") {
+    renderMyReservations();
+  }
+}
 
     function getRequestCandidateRows() {
       const adminHidden = new Set(loadJsonStorage(STORAGE_KEYS.adminHiddenIds, []));
